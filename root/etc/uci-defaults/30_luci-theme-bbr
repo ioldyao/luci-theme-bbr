@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# Register the BBR theme and - on a fresh install only - make it the
+# active theme. Never overwrite a theme selection made by the user.
+
+changed=0
+
+set_opt() {
+	key=$1
+	val=$2
+
+	if ! uci -q get "luci.$key" 2>/dev/null; then
+		uci set "luci.$key=$val"
+		changed=1
+	fi
+}
+
+# register the theme entry, but only if it does not exist yet
+set_opt themes.BBR /luci-static/bbr
+
+# select the theme on first install only; an upgrade or a co-installed theme
+# package must not switch the currently active theme
+if [ "$PKG_UPGRADE" != 1 ] && [ "$changed" = 1 ]; then
+	set_opt main.mediaurlbase /luci-static/bbr
+fi
+
+if [ "$changed" = 1 ]; then
+	uci commit luci
+fi
+
+exit 0

@@ -1,0 +1,7 @@
+IP address       HW type     Flags       HW address            Mask     Device
+192.168.10.3     0x1         0x0         00:00:00:00:00:00     *        wan
+192.168.10.95    0x1         0x0         00:00:00:00:00:00     *        wan
+192.168.10.1     0x1         0x2         80:af:ca:b5:2d:e2     *        wan
+192.168.10.53    0x1         0x2         ea:8f:bb:e6:6e:4b     *        wan
+192.168.10.202   0x1         0x2         e8:62:be:b7:81:da     *        wan
+192.168.1.137    0x1         0x2         58:11:22:49:16:41     *        br-lan

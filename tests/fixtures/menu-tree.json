@@ -1,0 +1,707 @@
+{
+  "action": {
+    "type": "firstchild"
+  },
+  "children": {
+    "admin": {
+      "title": "Administration",
+      "order": 10,
+      "satisfied": true,
+      "action": {
+        "type": "firstchild",
+        "recurse": true
+      },
+      "children": {
+        "bbr": {
+          "title": "BBR",
+          "order": 5,
+          "satisfied": true,
+          "action": {
+            "type": "firstchild"
+          },
+          "children": {
+            "dashboard": {
+              "title": "Dashboard",
+              "order": 10,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "bbr/dashboard"
+              }
+            },
+            "clients": {
+              "title": "Clients",
+              "order": 20,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "bbr/clients"
+              }
+            }
+          }
+        },
+        "dashboard": {
+          "title": "Dashboard",
+          "order": 1,
+          "satisfied": true,
+          "action": {
+            "type": "view",
+            "path": "vantage/overview"
+          }
+        },
+        "network": {
+          "title": "Network",
+          "order": 50,
+          "satisfied": true,
+          "action": {
+            "type": "firstchild",
+            "recurse": true
+          },
+          "children": {
+            "network": {
+              "title": "Interfaces",
+              "order": 10,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/interfaces"
+              }
+            },
+            "wireless": {
+              "title": "Wireless",
+              "order": 20,
+              "satisfied": false,
+              "action": {
+                "type": "view",
+                "path": "network/wireless"
+              }
+            },
+            "switch": {
+              "title": "Switch",
+              "order": 30,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/switch"
+              }
+            },
+            "switch-vlan": {
+              "title": "Switch/VLAN config",
+              "order": 35,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/switch-vlan"
+              }
+            },
+            "routes": {
+              "title": "Routing",
+              "order": 40,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/routes"
+              }
+            },
+            "dhcp": {
+              "title": "DHCP",
+              "order": 50,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/dhcp"
+              }
+            },
+            "dns": {
+              "title": "DNS",
+              "order": 60,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/dns"
+              }
+            },
+            "diagnostics": {
+              "title": "Diagnostics",
+              "order": 70,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "network/diagnostics"
+              }
+            },
+            "firewall": {
+              "title": "Firewall",
+              "order": 60,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/network/firewall/zones"
+              },
+              "children": {
+                "zones": {
+                  "title": "General Settings",
+                  "order": 10,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/zones"
+                  }
+                },
+                "forwards": {
+                  "title": "Port Forwards",
+                  "order": 20,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/forwards"
+                  }
+                },
+                "rules": {
+                  "title": "Traffic Rules",
+                  "order": 30,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/rules"
+                  }
+                },
+                "snats": {
+                  "title": "NAT Rules",
+                  "order": 40,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/snats"
+                  }
+                },
+                "ipsets": {
+                  "title": "IP Sets",
+                  "order": 45,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/ipsets"
+                  }
+                },
+                "custom": {
+                  "title": "Custom Rules",
+                  "order": 50,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "firewall/custom"
+                  }
+                },
+                "overview": {
+                  "title": "Overview",
+                  "order": 55,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "vantage/firewall"
+                  }
+                },
+                "overview-link": {
+                  "title": "Firewall Overview Link",
+                  "order": 56,
+                  "satisfied": true,
+                  "action": {
+                    "type": "alias",
+                    "path": "admin/network/firewall/overview"
+                  }
+                }
+              }
+            },
+            "remote_addr": {
+              "satisfied": true,
+              "action": {
+                "type": "call",
+                "module": "luci.controller.admin.network",
+                "function": "remote_addr"
+              }
+            }
+          }
+        },
+        "services": {
+          "title": "Services",
+          "order": 40,
+          "satisfied": true,
+          "action": {
+            "type": "firstchild",
+            "recurse": true
+          },
+          "children": {
+            "dhcp": {
+              "title": "DHCP",
+              "order": 5,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/services/dhcp/ranges"
+              },
+              "children": {
+                "ranges": {
+                  "title": "DHCP Ranges",
+                  "order": 10,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "services/dhcp-ranges"
+                  }
+                }
+              }
+            },
+            "honk": {
+              "title": "honk",
+              "order": 20,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "honk/main"
+              }
+            }
+          }
+        },
+        "status": {
+          "title": "Status",
+          "order": 10,
+          "satisfied": true,
+          "action": {
+            "type": "firstchild",
+            "recurse": true
+          },
+          "children": {
+            "overview": {
+              "title": "Overview",
+              "order": 1,
+              "satisfied": true,
+              "action": {
+                "type": "template",
+                "path": "admin_status/index"
+              }
+            },
+            "routes": {
+              "title": "Routing",
+              "order": 2,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "status/routes"
+              }
+            },
+            "routesj": {
+              "title": "Routing",
+              "order": 2,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "status/routesj"
+              }
+            },
+            "iptables": {
+              "title": "Firewall",
+              "order": 3,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "status/iptables"
+              }
+            },
+            "nftables": {
+              "title": "Firewall",
+              "order": 3,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "status/nftables"
+              }
+            },
+            "logs": {
+              "title": "System Log",
+              "order": 4,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/status/logs/syslog"
+              },
+              "children": {
+                "syslog": {
+                  "title": "System Log",
+                  "order": 1,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "status/syslog"
+                  }
+                },
+                "dmesg": {
+                  "title": "Kernel Log",
+                  "order": 2,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "status/dmesg"
+                  }
+                }
+              }
+            },
+            "processes": {
+              "title": "Processes",
+              "order": 6,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "status/processes"
+              }
+            },
+            "channel_analysis": {
+              "title": "Channel Analysis",
+              "order": 7,
+              "satisfied": false,
+              "action": {
+                "type": "view",
+                "path": "status/channel_analysis"
+              }
+            },
+            "realtime": {
+              "title": "Realtime Graphs",
+              "order": 7,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/status/realtime/load"
+              },
+              "children": {
+                "load": {
+                  "title": "Load",
+                  "order": 1,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "status/load"
+                  }
+                },
+                "bandwidth": {
+                  "title": "Bandwidth",
+                  "order": 2,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "status/bandwidth"
+                  }
+                },
+                "wireless": {
+                  "title": "Wireless",
+                  "order": 3,
+                  "satisfied": false,
+                  "action": {
+                    "type": "view",
+                    "path": "status/wireless"
+                  }
+                },
+                "connections": {
+                  "title": "Connections",
+                  "order": 4,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "status/connections"
+                  }
+                }
+              }
+            },
+            "dashboard": {
+              "title": "Dashboard",
+              "order": 20,
+              "satisfied": false,
+              "action": {
+                "type": "view",
+                "path": "dashboard/index"
+              }
+            }
+          }
+        },
+        "system": {
+          "title": "System",
+          "order": 20,
+          "satisfied": true,
+          "action": {
+            "type": "firstchild",
+            "recurse": true
+          },
+          "children": {
+            "system": {
+              "title": "System",
+              "order": 1,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/system"
+              }
+            },
+            "admin": {
+              "title": "Administration",
+              "order": 2,
+              "satisfied": true,
+              "action": {
+                "type": "firstchild",
+                "recurse": true
+              },
+              "children": {
+                "password": {
+                  "title": "Router Password",
+                  "order": 1,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/password"
+                  }
+                },
+                "pwpolicy": {
+                  "title": "Password Policy",
+                  "order": 2,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/pwpolicy"
+                  }
+                },
+                "dropbear": {
+                  "title": "SSH Access",
+                  "order": 5,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/dropbear"
+                  }
+                },
+                "sshkeys": {
+                  "title": "SSH-Keys",
+                  "order": 6,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/sshkeys"
+                  }
+                },
+                "uhttpd": {
+                  "title": "HTTP(S) Access",
+                  "order": 7,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/uhttpd"
+                  }
+                },
+                "repokeys": {
+                  "title": "Repo Public Keys",
+                  "order": 8,
+                  "satisfied": true,
+                  "action": {
+                    "type": "view",
+                    "path": "system/repokeys"
+                  }
+                }
+              }
+            },
+            "package-manager": {
+              "title": "Software",
+              "order": 3,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "package-manager"
+              }
+            },
+            "plugins": {
+              "title": "Plugins",
+              "order": 4,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/plugins"
+              }
+            },
+            "startup": {
+              "title": "Startup",
+              "order": 45,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/startup"
+              }
+            },
+            "crontab": {
+              "title": "Scheduled Tasks",
+              "order": 46,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/crontab"
+              }
+            },
+            "mounts": {
+              "title": "Mount Points",
+              "order": 50,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/mounts"
+              }
+            },
+            "leds": {
+              "title": "LED Configuration",
+              "order": 60,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/leds"
+              }
+            },
+            "flash": {
+              "title": "Backup / Flash Firmware",
+              "order": 70,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/flash"
+              }
+            },
+            "reboot": {
+              "title": "Reboot",
+              "order": 90,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "system/reboot"
+              }
+            }
+          }
+        },
+        "vpn": {
+          "title": "VPN",
+          "order": 70,
+          "satisfied": false,
+          "action": {
+            "type": "firstchild",
+            "recurse": true
+          }
+        },
+        "logout": {
+          "title": "Log out",
+          "order": 999,
+          "satisfied": true,
+          "firstchild_ineligible": true,
+          "action": {
+            "type": "function",
+            "module": "luci.controller.admin.index",
+            "function": "action_logout"
+          }
+        },
+        "translations": {
+          "satisfied": true,
+          "action": {
+            "type": "function",
+            "module": "luci.controller.admin.index",
+            "function": "action_translations"
+          }
+        },
+        "ubus": {
+          "satisfied": true,
+          "action": {
+            "type": "function",
+            "module": "luci.controller.admin.index",
+            "function": "action_ubus"
+          }
+        },
+        "menu": {
+          "satisfied": true,
+          "action": {
+            "type": "function",
+            "module": "luci.controller.admin.index",
+            "function": "action_menu"
+          }
+        },
+        "uci": {
+          "satisfied": true,
+          "action": {
+            "type": "firstchild"
+          },
+          "children": {
+            "revert": {
+              "satisfied": true,
+              "action": {
+                "type": "function",
+                "module": "luci.controller.admin.uci",
+                "function": "action_revert"
+              }
+            }
+          }
+        },
+        "vantage": {
+          "title": "Vantage",
+          "satisfied": true,
+          "action": {
+            "type": "firstchild"
+          },
+          "children": {
+            "missing-link": {
+              "title": "Missing target alias",
+              "order": 1,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/vantage/unavailable"
+              }
+            },
+            "status-link": {
+              "title": "Status Dashboard Link",
+              "order": 2,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/status/dashboard"
+              }
+            },
+            "wireless-link": {
+              "title": "Wireless Link",
+              "order": 3,
+              "satisfied": true,
+              "action": {
+                "type": "alias",
+                "path": "admin/network/wireless"
+              }
+            }
+          }
+        },
+        "thirdparty": {
+          "title": "Third Party",
+          "satisfied": true,
+          "action": {
+            "type": "firstchild"
+          },
+          "children": {
+            "widgets": {
+              "title": "Third Party Widgets",
+              "order": 99,
+              "satisfied": true,
+              "action": {
+                "type": "view",
+                "path": "third-party/widgets"
+              }
+            }
+          }
+        },
+        "no-title": {
+          "order": 1,
+          "satisfied": true,
+          "action": {
+            "type": "view",
+            "path": "hidden/view"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+		{% if (!blank_page): %}
+				</main>
+			</div>
+			<script>
+				{#
+					LuCI builds module URLs from the version of luci.js, which
+					does not change when only this theme package is upgraded. A
+					browser that cached a theme module under the old URL would
+					keep running it after the upgrade, so append this package's
+					version to every module URL loaded below.
+				#}
+				L.env.resource_version = [
+					L.env.resource_version,
+					'bbr-{# PKG_VERSION #}'
+				].filter(Boolean).join('-');
+
+				/*
+				 * Authenticated page boot. The order is fixed: load the
+				 * lifecycle module, the shell and the router, then start the
+				 * shell, then start the router, then apply the root-only
+				 * landing redirect. Every require is isolated, so a missing
+				 * module only disables its own part of the page. The blank
+				 * login page never reaches this script.
+				 */
+				var bbrBootStarted = false;
+
+				function bbrBootRequire(name) {
+					return L.require(name).catch(function(error) {
+						if (/aborted by browser/i.test(String(error && error.message)))
+							return null;
+
+						bbr.error('bbr-theme: unable to load ' + name, error);
+						return null;
+					});
+				}
+
+				function startBBRTheme() {
+					if (bbrBootStarted)
+						return;
+
+					bbrBootStarted = true;
+
+					bbrBootRequire('bbr-lifecycle').then(function(lifecycle) {
+						return bbrBootRequire('bbr-shell').then(function(shell) {
+							return bbrBootRequire('bbr-router').then(function(router) {
+								return { lifecycle: lifecycle, shell: shell, router: router };
+							});
+						});
+					}).then(function(modules) {
+						if (modules.shell) {
+							try {
+								window.bbrShell = modules.shell.startShell();
+							}
+							catch (error) {
+								bbr.error('bbr-theme: unable to start the shell', error);
+							}
+						}
+
+						var router = null;
+
+						if (modules.router && typeof modules.router.startRouter === 'function') {
+							try {
+								router = modules.router.startRouter(window.bbrShell, modules.lifecycle);
+							}
+							catch (error) {
+								bbr.error('bbr-theme: unable to start the router', error);
+							}
+						}
+
+						if (!modules.shell || typeof modules.shell.handleRootRedirect !== 'function')
+							return;
+
+						/*
+						 * The redirect is asynchronous: a failing menu probe must
+						 * not surface as an unhandled rejection, it only leaves the
+						 * admin root as it is.
+						 */
+						Promise.resolve().then(function() {
+							return modules.shell.handleRootRedirect({
+								L: L,
+								location: location,
+								history: history,
+								log: function(message, error) { bbr.error(message, error); }
+							}, window.bbrShell, router);
+						}).catch(function(error) {
+							bbr.error('bbr-theme: the bbr landing redirect failed', error);
+						});
+					});
+				}
+
+				if (L.loaded)
+					startBBRTheme();
+				else {
+					document.addEventListener('luci-loaded', startBBRTheme, { once: true });
+
+					/* L.loaded may have flipped while the theme modules loaded. */
+					if (L.loaded)
+						startBBRTheme();
+				}
+			</script>
+		{% endif %}
+	</body>
+</html>

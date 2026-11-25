@@ -1,0 +1,427 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8"
+
+#: ucode/template/themes/bbr/sysauth.ut:18
+msgid "Authorization Required"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:454
+msgid "available"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:533
+msgid "Flow offload"
+msgstr ""
+
+msgid "Hardware offload"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:1397
+msgid "Breadcrumb"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:429
+msgid "CPU"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:463
+msgid "Cached"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:206
+#: htdocs/luci-static/resources/view/bbr/clients.js:365
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:725
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:15
+msgid "Clients"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:489
+msgid "Close menu"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:18
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:3
+msgid "BBR"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:71
+msgid "Current time"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:661
+msgid "Dark mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:703
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:864
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:9
+msgid "Dashboard"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:148
+msgid "Device"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:1369
+msgid "Domain pages"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:34
+msgid "Extensions"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:337
+msgid "Filter by name, address or network"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:338
+msgid "Filter clients"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:63
+msgid "Firewall"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:716
+msgid "Firmware"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:466
+msgid "Free"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:88
+msgid "Go to password configuration..."
+msgstr ""
+
+#: root/usr/share/rpcd/acl.d/luci-theme-bbr.json:3
+msgid "Grant read-only access to bbr status data"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:534
+msgid "Software offload"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:727
+msgid "Hardware acceleration"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:57
+msgid "Home"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-panels.js:411
+msgid "Internet"
+msgstr ""
+
+#: ucode/template/themes/bbr/sysauth.ut:21
+msgid "Invalid username and/or password! Please try again."
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:98
+msgid "JavaScript required!"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:500
+msgid "Kernel"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:911
+msgid "Language and Style"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:153
+msgid "Last activity"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:432
+msgid "Load average"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:428
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:131
+msgid "Loading..."
+msgstr ""
+
+#: ucode/template/themes/bbr/sysauth.ut:61
+msgid "Log in"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:916
+msgid "Log out"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:451
+msgid "Memory"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:62
+msgid "Menu"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:30
+msgid "Monitoring"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:999
+msgid "More domains"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:20
+#: htdocs/luci-static/resources/view/bbr/clients.js:149
+msgid "Network"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:248
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:724
+msgid "Network path"
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:95
+msgid ""
+"No changes to settings will be stored and are lost after rebooting. This "
+"mode should only be used to install a firmware upgrade"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:85
+msgid "No password set!"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:130
+msgid "Offline"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:130
+msgid "Online"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:527
+msgid "Share of the connections the kernel offloads to the hardware"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:81
+msgid "Pages"
+msgstr ""
+
+#: ucode/template/themes/bbr/sysauth.ut:35
+msgid "Password"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:770
+#: htdocs/luci-static/resources/bbr-shell.js:801
+#: htdocs/luci-static/resources/bbr-shell.js:807
+msgid "Pending changes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:726
+msgid "Ports"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:64
+msgid "Product domains"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:715
+msgid "Reboot"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:370
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:714
+msgid "Refresh"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:477
+#: htdocs/luci-static/resources/bbr-shell.js:1278
+#: htdocs/luci-static/resources/bbr-shell.js:1281
+msgid "Search pages"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:24
+msgid "Security"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:28
+msgid "Services"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:360
+msgid "Show online only"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:150
+msgid "Status"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:489
+msgid "Storage"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:32
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:498
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:728
+msgid "System"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:94
+msgid "System running in recovery (initramfs) mode."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:435
+msgid "Temperature"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:86
+msgid ""
+"There is no password set on this router. Please configure a root password to "
+"protect the web interface."
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-panels.js:425
+msgid "This device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:152
+msgid "Total"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:151
+msgid "Traffic"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:116
+#: htdocs/luci-static/resources/view/bbr/clients.js:234
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:138
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:145
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:433
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:457
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:656
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:662
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:667
+msgid "Unavailable"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:432
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:135
+msgid "Unavailable (no permission or RPC error)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:706
+msgid "Updated at"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:373
+msgid "Uplink"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-panels.js:429
+msgid "Uptime"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:461
+msgid "Used"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-shell.js:898
+#: htdocs/luci-static/resources/bbr-shell.js:899
+msgid "User menu"
+msgstr ""
+
+#: ucode/template/themes/bbr/sysauth.ut:29
+msgid "Username"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:26
+msgid "VPN"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:415
+msgid "View clients"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-ia.js:22
+msgid "Wireless"
+msgstr ""
+
+#: ucode/template/themes/bbr/header.ut:98
+msgid ""
+"You must enable JavaScript in your browser or LuCI will not work properly."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:528
+msgid "hardware offload share"
+msgstr ""
+
+msgid "Not offloaded"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:544
+msgid "collecting data…"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:140
+msgid "just now"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:563
+msgid "last 5 minutes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:188
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:414
+msgid "online / known"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:140
+msgid "s ago"
+msgstr ""
+
+msgid "5 minutes ago"
+msgstr ""
+
+msgid "Connections"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Port"
+msgstr ""
+
+msgid "Storage and firmware"
+msgstr ""
+
+msgid "System health"
+msgstr ""
+
+msgid "Throughput"
+msgstr ""
+
+msgid "Uplink throughput over the last five minutes"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "WAN link"
+msgstr ""
+
+msgid "now"
+msgstr ""
+
+msgid "peak"
+msgstr ""
+
+msgid "up"
+msgstr ""
+
+msgid "WAN throughput"
+msgstr ""
+
+msgid "WAN throughput over the last five minutes"
+msgstr ""

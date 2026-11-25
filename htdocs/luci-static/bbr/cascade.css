@@ -1,0 +1,431 @@
+/* BBR theme foundation. Intentionally leaves LuCI's form widgets untouched. */
+:root {
+	color-scheme: light dark;
+	--bbr-bg: #f3f5f8;
+	--bbr-surface: #fff;
+	--bbr-surface-raised: #fff;
+	--bbr-text: #172235;
+	--bbr-muted: #5b6b80;
+	--bbr-border: #d9e0e9;
+	--bbr-control-border: #7c8ca1;
+	--bbr-accent: #1769aa;
+	--bbr-accent-strong: #0d4e84;
+	--bbr-focus: #b45309;
+	--bbr-selected: #eaf3fb;
+	--bbr-ok: #15803d;
+	--bbr-warn: #b45309;
+	--bbr-danger: #b91c1c;
+	--bbr-topbar-height: 3.75rem;
+	--bbr-sidebar-width: 13rem;--fs-2xs: .6875rem;--fs-xs: .75rem;--fs-sm: .8125rem;--fs-base: 1rem;--fs-lg: 1.625rem;--fs-2xl: 2rem;
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	color: var(--bbr-text);
+	background: var(--bbr-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+	/* Fallback for a browser that runs without the theme's own script. */
+	:root:not([data-darkmode]) {
+		color-scheme: dark;
+		--bbr-bg: #0f172a;
+		--bbr-surface: #111c30;
+		--bbr-surface-raised: #17233a;
+		--bbr-text: #e6edf7;
+		--bbr-muted: #a3b3c9;
+		--bbr-border: #2b3b55;
+		--bbr-control-border: #5f76a1;
+		--bbr-accent: #7fb8ea;
+		--bbr-accent-strong: #a9d2f5;
+		--bbr-selected: #1c3350;
+		--bbr-ok: #4ade80;
+		--bbr-warn: #fbbf24;
+		--bbr-danger: #f87171;
+		--bbr-focus: #f0a202;
+	}
+}
+
+/*
+ * The manual colour scheme switch. The attribute on the document root wins
+ * over the media query above, so the chosen scheme survives a system change.
+ */
+:root[data-darkmode="true"] {
+	color-scheme: dark;
+	--bbr-bg: #0f172a;
+	--bbr-surface: #111c30;
+	--bbr-surface-raised: #17233a;
+	--bbr-text: #e6edf7;
+	--bbr-muted: #a3b3c9;
+	--bbr-border: #2b3b55;
+	--bbr-control-border: #5f76a1;
+	--bbr-accent: #7fb8ea;
+	--bbr-accent-strong: #a9d2f5;
+	--bbr-selected: #1c3350;
+	--bbr-ok: #4ade80;
+	--bbr-warn: #fbbf24;
+	--bbr-danger: #f87171;
+	--bbr-focus: #f0a202;
+}
+
+:root[data-darkmode="false"] {
+	color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { background: var(--bbr-bg); color: var(--bbr-text); }
+a { color: var(--bbr-accent); }
+a:hover { color: var(--bbr-accent-strong); }
+:focus-visible { outline: 3px solid var(--bbr-focus); outline-offset: 2px; }
+/* The vendored widget styles clear the outline on focused inputs and buttons;
+ * the shell restores it inside the regions this theme owns. */
+#maincontent :focus-visible, #bbr-topbar :focus-visible,
+.cbi-button:focus-visible, .bbr-dashboard-actions a:focus-visible { outline: 3px solid var(--bbr-focus); outline-offset: 2px; }
+
+/*
+ * Shell overrides for the vendored base.css.
+ *
+ * base.css is linked first and keeps styling LuCI's form widgets and the
+ * application pages. These rules only take back the global chrome that the
+ * bbr shell owns (page canvas, header, content column), so the shell look
+ * wins while every widget rule stays untouched. Equal specificity would be
+ * enough because this stylesheet loads later; the rules below are explicit
+ * so a future reordering of the two links cannot change the shell.
+ */
+body {
+	display: block;
+	margin: 0;
+	padding: 0;
+	background: var(--bbr-bg);
+	color: var(--bbr-text);
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
+	overflow-y: auto;
+}
+header, footer { display: block; margin: 0; padding: 0; background: none; box-shadow: none; color: inherit; }
+header a { color: inherit; text-shadow: none; }
+header a:hover { text-decoration: none; }
+#maincontent { display: block; min-width: 0; }
+.container { width: auto; max-width: none; margin: 0; }
+
+#bbr-topbar {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	min-height: var(--bbr-topbar-height);
+	padding: .5rem 1.25rem;
+	background: var(--bbr-surface);
+	border-bottom: 1px solid var(--bbr-border);
+	box-shadow: 0 1px 3px rgb(15 23 42 / 6%);
+}
+.bbr-brand { display: inline-flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; font-weight: 650; white-space: nowrap; }
+.bbr-brand img { width: 2rem; height: 2rem; }
+#bbr-domains { display: flex; align-items: stretch; gap: .25rem; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scroll-padding-inline: .25rem; }
+/* The scroll container clips outward outlines, so draw these ones inside. */
+#bbr-domains a:focus-visible, #bbr-domains button:focus-visible { outline-offset: -2px; }
+#bbr-domains a, #bbr-domains button { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 2.5rem; padding: .45rem .8rem; border: 0; border-radius: .35rem; background: transparent; color: var(--bbr-muted); font: inherit; text-decoration: none; cursor: pointer; white-space: nowrap; }
+#bbr-domains a[aria-current], #bbr-domains button[aria-current], #bbr-domains .active { color: var(--bbr-accent-strong); background: var(--bbr-selected); font-weight: 600; }
+.bbr-domains-more { font-weight: 700; letter-spacing: .12em; }
+/* The strip styles every button, so the hidden state needs its own rule -
+ * and one more specific than "#bbr-domains a, #bbr-domains button". */
+#bbr-domains .bbr-domains-more[hidden] { display: none; }
+/*
+ * The "⋯" popup is anchored to the topbar, not to the tab strip: the strip
+ * scrolls and would clip an absolutely positioned child.
+ */
+.bbr-domains-overflow { position: absolute; z-index: 45; top: calc(100% + .25rem); right: 1rem; min-width: 12rem; max-width: min(20rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow-y: auto; margin: 0; padding: .25rem; border: 1px solid var(--bbr-border); border-radius: .4rem; background: var(--bbr-surface-raised); box-shadow: 0 .75rem 2rem rgb(15 23 42 / 20%); }
+.bbr-domains-overflow[hidden] { display: none; }
+.bbr-domains-overflow button { display: flex; width: 100%; justify-content: space-between; gap: .75rem; padding: .5rem .6rem; border: 0; border-radius: .25rem; background: transparent; color: var(--bbr-text); font: inherit; text-align: start; cursor: pointer; }
+.bbr-domains-overflow button:hover { background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+.bbr-domains-overflow button[aria-current] { color: var(--bbr-accent-strong); background: var(--bbr-selected); font-weight: 600; }
+.bbr-domain-count { font-size: var(--fs-xs); margin-inline-start: .25rem; color: var(--bbr-muted); }
+.bbr-search { position: relative; flex: 1 1 auto; min-width: 5rem; }
+#bbr-context-search { width: 100%; min-height: 2.4rem; padding: .4rem .65rem; border: 1px solid var(--bbr-control-border); border-radius: .35rem; background: var(--bbr-surface); color: var(--bbr-text); font: inherit; }
+#bbr-search-results { position: absolute; z-index: 40; inset: calc(100% + .25rem) 0 auto; max-height: min(70vh, 28rem); overflow: auto; margin: 0; padding: .25rem; list-style: none; border: 1px solid var(--bbr-border); border-radius: .4rem; background: var(--bbr-surface-raised); box-shadow: 0 .75rem 2rem rgb(15 23 42 / 16%); }
+#bbr-search-results[hidden] { display: none; }
+#bbr-search-results li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem .65rem; border-radius: .25rem; cursor: pointer; }
+#bbr-search-results li[aria-selected="true"], #bbr-search-results li:hover { background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+.bbr-search-domain { color: var(--bbr-muted); font-size: var(--fs-sm); }
+.bbr-actions { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; }
+.bbr-actions .bbr-logout { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .4rem .7rem; border-radius: .35rem; color: var(--bbr-accent-strong); }
+.bbr-darkmode { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: .3rem .55rem; border: 1px solid var(--bbr-control-border); border-radius: .35rem; background: var(--bbr-surface); color: var(--bbr-text); font: inherit; line-height: 1; cursor: pointer; }
+.bbr-darkmode[aria-pressed="true"] { border-color: var(--bbr-accent); background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+.bbr-clock { color: var(--bbr-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bbr-changes { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; min-height: 2.5rem; padding: .25rem .55rem; border: 1px solid var(--bbr-accent); border-radius: 999px; background: var(--bbr-selected); color: var(--bbr-accent-strong); font: inherit; font-weight: 700; cursor: pointer; }
+.bbr-changes[hidden] { display: none; }
+.bbr-user { position: relative; }
+.bbr-user-toggle { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .4rem .7rem; border: 1px solid var(--bbr-control-border); border-radius: .35rem; background: var(--bbr-surface); color: var(--bbr-text); font: inherit; white-space: nowrap; cursor: pointer; }
+.bbr-user-toggle[aria-expanded="true"] { border-color: var(--bbr-accent); background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+.bbr-user-panel { position: absolute; z-index: 50; top: calc(100% + .35rem); right: 0; min-width: 12rem; padding: .35rem; border: 1px solid var(--bbr-border); border-radius: .4rem; background: var(--bbr-surface-raised); box-shadow: 0 .75rem 2rem rgb(15 23 42 / 18%); }
+.bbr-user-panel[hidden] { display: none; }
+.bbr-user-panel a { display: block; padding: .55rem .65rem; border-radius: .3rem; color: var(--bbr-text); text-decoration: none; white-space: nowrap; }
+.bbr-user-panel a:hover, .bbr-user-panel a:focus-visible { background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+#bbr-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; overflow: hidden; background: transparent; }
+#bbr-progress[hidden] { display: none; }
+#bbr-progress::before { content: ""; display: block; width: 35%; height: 100%; background: var(--bbr-accent); animation: bbr-progress-slide 1.1s ease-in-out infinite; }
+@keyframes bbr-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(385%); } }
+.bbr-drawer-toggle { display: none; }
+.bbr-drawer-backdrop { display: none; position: fixed; z-index: 25; inset: var(--bbr-topbar-height) 0 0; width: 100%; height: auto; padding: 0; border: 0; background: rgb(15 23 42 / 45%); cursor: pointer; }
+
+#bbr-shell { display: grid; grid-template-columns: var(--bbr-sidebar-width) minmax(0, 1fr); min-height: calc(100vh - var(--bbr-topbar-height)); }
+#bbr-context { padding: 1.25rem .75rem; background: var(--bbr-surface); border-right: 1px solid var(--bbr-border); }
+#bbr-context nav { display: block; }
+#bbr-context .bbr-group-title { margin: 1.25rem .75rem .35rem; color: var(--bbr-muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#bbr-context a { display: block; padding: .65rem .75rem; border-radius: .35rem; color: var(--bbr-text); text-decoration: none; }
+#bbr-context a[hidden], #bbr-context .bbr-group[hidden] { display: none; }
+#bbr-context a:hover, #bbr-context a[aria-current="page"] { background: var(--bbr-selected); color: var(--bbr-accent-strong); }
+#bbr-breadcrumb { margin: 0 0 1.25rem; color: var(--bbr-muted); font-size: var(--fs-sm); }
+#bbr-breadcrumb [aria-current="page"] { color: var(--bbr-text); font-weight: 600; }
+#maincontent { min-width: 0; padding: clamp(1rem, 3vw, 2rem); }
+#view { min-width: 0; }
+
+/* BBR dashboard cards, metrics, status tables and actions. */
+.bbr-dashboard { display: grid; gap: 1.25rem; min-width: 0; }
+.bbr-dashboard-title { margin: 0; color: var(--bbr-text); font-size: var(--fs-2xl); font-weight: 700; line-height: 1.3; }
+.bbr-dashboard-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.bbr-dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bbr-dashboard-updated { color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.bbr-dashboard-card { min-width: 0; padding: 1rem 1.15rem; border: 1px solid var(--bbr-border); border-radius: .5rem; background: var(--bbr-surface); }
+.bbr-dashboard-card h2 { margin: 0 0 .75rem; color: var(--bbr-muted); font-size: var(--fs-xs); font-weight: 650; letter-spacing: .02em; }
+.bbr-dashboard-state { color: var(--bbr-muted); font-size: var(--fs-xs); }
+.bbr-dashboard-side { display: grid; align-content: start; gap: 1rem; }
+.bbr-dashboard-card .table { width: 100%; margin: 0; border-collapse: collapse; text-align: start; }
+.bbr-dashboard-card .table th, .bbr-dashboard-card .table td { padding: .65rem .75rem; border-bottom: 1px solid var(--bbr-border); text-align: start; vertical-align: top; }
+.bbr-dashboard-card .table thead th { color: var(--bbr-muted); font-size: var(--fs-xs); font-weight: 650; white-space: nowrap; }
+.bbr-dashboard-card .table tbody tr:last-child th, .bbr-dashboard-card .table tbody tr:last-child td { border-bottom: 0; }
+.bbr-dashboard-card .table tbody tr { transition: background-color .15s ease; }
+.bbr-dashboard-card .table tbody tr:hover { background: var(--bbr-selected); }
+.bbr-dashboard-card .table tbody th { width: 12rem; color: var(--bbr-muted); font-weight: 550; }
+.bbr-dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.bbr-dashboard-actions .cbi-button { font-size: var(--fs-sm); }
+.bbr-dashboard-actions a { text-decoration: none; }
+.bbr-dashboard-actions a:hover { color: var(--bbr-accent-strong); }
+
+/* Dashboard panels: network path, ports and the side column (client count and
+ * system). Only the network path spans the full width; the client count is
+ * three numbers and belongs beside the system stats, not on a row of its own. */
+.bbr-dashboard-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; gap: 1rem; }
+.bbr-panel { display: flex; flex-direction: column; justify-content: flex-start; gap: .75rem; }
+.bbr-panel-strip, .bbr-panel-ports, .bbr-panel-storage { grid-column: 1 / -1; }
+.bbr-panel-topology .bbr-panel-body { display: grid; align-content: center; }
+.bbr-panel-body { min-width: 0; }
+.bbr-panel-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* The network path diagram. */
+.bbr-topology-scroll { overflow-x: auto; }
+.bbr-topology-list { display: none; margin: 0; padding: 0 0 0 .9rem; list-style: none; border-inline-start: 2px solid var(--bbr-border); }
+.bbr-topology-item { position: relative; display: grid; gap: .15rem; padding: .55rem 0 .55rem .9rem; }
+.bbr-topology-item::before { content: ""; position: absolute; inset-inline-start: -.9rem; top: 1.05rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--bbr-border); transform: translateX(-50%); }
+.bbr-topology-item-device::before { background: var(--bbr-accent); }
+.bbr-topology-item-internet::before { background: var(--bbr-accent-strong); opacity: .5; }
+.bbr-topology-item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+.bbr-topology-item-title { color: var(--bbr-text); font-size: var(--fs-sm); font-weight: 650; }
+.bbr-topology-item-subtitle, .bbr-topology-item-line { color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.bbr-topology-item-rate { color: var(--bbr-text); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bbr-topology { display: block; width: 100%; min-width: 40rem; max-width: 88rem; height: auto; margin-inline: auto; overflow: visible; }
+.bbr-topology-box { fill: var(--bbr-surface-raised); stroke: var(--bbr-border); stroke-width: 1; }
+.bbr-topology-title { fill: var(--bbr-text); font-size: 14px; font-weight: 650; }
+.bbr-topology-subtitle { fill: var(--bbr-muted); font-size: 11px; }
+.bbr-topology-line { fill: var(--bbr-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bbr-topology-edge { fill: none; stroke: var(--bbr-border); stroke-width: 1.5; }
+.bbr-topology-arrow-head { fill: var(--bbr-accent); }
+.bbr-topology-chip { fill: var(--bbr-surface); stroke: var(--bbr-border); stroke-width: 1; }
+.bbr-topology-rate-arrow { fill: var(--bbr-accent-strong); font-size: 12px; font-weight: 700; }
+.bbr-topology-rate { fill: var(--bbr-text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bbr-topology-device .bbr-topology-box { fill: var(--bbr-selected); stroke: var(--bbr-accent); }
+.bbr-topology-internet .bbr-topology-box { stroke: var(--bbr-accent); }
+.bbr-topology-client .bbr-topology-box { fill: var(--bbr-surface); }
+.bbr-topology-icon-box { fill: var(--bbr-selected); }
+.bbr-topology-glyph { fill: none; stroke: var(--bbr-accent-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bbr-topology-dot { fill: var(--bbr-accent-strong); }
+
+/* The client table. The column widths are fixed so a rate that grows from
+ * "0 B/s" to "183.6 kB/s" never pushes the columns to its right around. */
+/* The client count on the dashboard: one line, the whole line is the link to
+ * the clients page. */
+.bbr-clients-summary { display: flex; align-items: baseline; gap: .4rem; color: inherit; text-decoration: none; }
+.bbr-clients-online { color: var(--bbr-text); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.bbr-clients-known { color: var(--bbr-muted); font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
+.bbr-clients-caption { color: var(--bbr-muted); font-size: var(--fs-xs); white-space: nowrap; }
+.bbr-clients-action { margin-inline-start: auto; color: var(--bbr-accent-strong); font-size: var(--fs-sm); white-space: nowrap; }
+.bbr-clients-summary:hover .bbr-clients-action { text-decoration: underline; }
+.bbr-clients-summary:focus-visible { outline: 3px solid var(--bbr-focus); outline-offset: 4px; border-radius: .2rem; }
+
+/* The clients page. The table takes the full panel width; the identity
+ * column carries the name, the address and the MAC on separate lines. */
+.bbr-clients-page { gap: 1rem; }
+.bbr-clients-card { display: flex; flex-direction: column; gap: .75rem; }
+.bbr-clients-body { min-width: 0; overflow-x: auto; }
+.bbr-clients-table { table-layout: fixed; width: 100%; }
+.bbr-clients-table th:nth-child(1) { width: 30%; }
+.bbr-clients-table th:nth-child(2) { width: 12%; }
+.bbr-clients-table th:nth-child(3) { width: 12%; }
+.bbr-clients-table th:nth-child(4) { width: 18%; }
+.bbr-clients-table th:nth-child(5) { width: 12%; }
+.bbr-clients-table th:nth-child(6) { width: 16%; }
+.bbr-clients-table .bbr-client-name { font-weight: 600; }
+.bbr-clients-table .bbr-client-ip { color: var(--bbr-muted); font-size: var(--fs-xs); }
+.bbr-client-mac { color: var(--bbr-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-xs); }
+.bbr-client-status { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--fs-xs); font-weight: 650; }
+.bbr-client-status::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+.bbr-client-status-online { color: var(--bbr-ok); }
+.bbr-client-status-offline { color: var(--bbr-muted); }
+.bbr-clients-toggle-label { display: inline-flex; align-items: center; gap: .4rem; color: var(--bbr-muted); font-size: var(--fs-sm); }
+.bbr-client-filter { width: min(100%, 22rem); min-height: 2.25rem; padding: .35rem .6rem; border: 1px solid var(--bbr-control-border); border-radius: .35rem; background: var(--bbr-surface); color: var(--bbr-text); font: inherit; }
+
+/* The port strip: the front panel of the switch. Every port is one cell;
+ * the connected ones carry a bar per direction, the idle ones stay quiet. */
+.bbr-ports { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(6.5rem, 1fr); gap: .5rem; min-width: 0; }
+.bbr-port { display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .65rem .7rem; border: 1px solid var(--bbr-border); border-radius: .5rem; background: var(--bbr-surface); }
+.bbr-port-off { border-style: dashed; background: transparent; }
+.bbr-port-head { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.bbr-port-name { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--bbr-text); font-size: var(--fs-sm); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.bbr-port-off .bbr-port-name { color: var(--bbr-muted); }
+.bbr-port-dot { flex: 0 0 auto; width: .45rem; height: .45rem; border-radius: 50%; background: var(--bbr-border); }
+.bbr-port-dot-up { background: var(--bbr-ok); box-shadow: 0 0 0 3px rgb(21 128 61 / 12%); }
+.bbr-port-speed { color: var(--bbr-text); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bbr-port-off .bbr-port-speed { color: var(--bbr-muted); font-weight: 500; }
+.bbr-port-bar { display: grid; gap: .15rem; }
+.bbr-port-bar-rail { display: block; height: .25rem; overflow: hidden; border-radius: .15rem; background: var(--bbr-selected); }
+.bbr-port-bar-rail span { display: block; height: 100%; border-radius: .15rem; }
+.bbr-port-bar-down .bbr-port-bar-rail span { background: var(--bbr-accent); }
+.bbr-port-bar-up .bbr-port-bar-rail span { background: var(--bbr-ok); }
+.bbr-port-bar-value { color: var(--bbr-muted); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The status strip: the first facts an operator checks, quiet until one of
+ * them needs attention. */
+.bbr-strip { display: flex; flex-wrap: wrap; align-items: stretch; }
+.bbr-strip-item { display: flex; flex-direction: column; gap: .15rem; min-width: 0; padding: .1rem 1.1rem; border-inline-start: 1px solid var(--bbr-border); }
+.bbr-strip-item:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.bbr-strip-label { overflow: hidden; color: var(--bbr-muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.bbr-strip-value { color: var(--bbr-text); font-size: var(--fs-base); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bbr-strip-warn .bbr-strip-value { color: var(--bbr-danger); }
+.bbr-panel-strip { background: var(--bbr-selected); border-color: var(--bbr-border); }
+
+/* The throughput chart: the uplink rates over the sampled window. */
+.bbr-traffic { display: grid; gap: .75rem; }
+.bbr-traffic-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.bbr-traffic-values { display: flex; flex-wrap: wrap; gap: 1.75rem; }
+.bbr-traffic-value { display: inline-flex; align-items: baseline; gap: .4rem; color: var(--bbr-text); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.bbr-traffic-arrow { font-weight: 700; }
+.bbr-traffic-down .bbr-traffic-arrow { color: var(--bbr-accent); }
+.bbr-traffic-up .bbr-traffic-arrow { color: var(--bbr-ok); }
+.bbr-traffic-scale { color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.bbr-chart { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.bbr-chart-plot { position: relative; height: 10rem; }
+.bbr-chart-grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.bbr-chart-grid i { display: block; border-top: 1px dashed var(--bbr-border); }
+.bbr-chart-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bbr-chart-scale { display: flex; flex-direction: column; justify-content: space-between; color: var(--bbr-muted); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; text-align: end; }
+.bbr-chart-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bbr-chart-line-down { stroke: var(--bbr-accent); }
+.bbr-chart-line-up { stroke: var(--bbr-ok); }
+.bbr-chart-area { fill: var(--bbr-accent); opacity: .12; }
+.bbr-chart-empty { display: grid; place-items: center; border-radius: .4rem; background: var(--bbr-selected); color: var(--bbr-muted); font-size: var(--fs-xs); }
+.bbr-traffic-foot { display: flex; justify-content: space-between; color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+/* The storage row: the mounts as meters, the firmware identity beside them. */
+.bbr-storage { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2rem; }
+.bbr-storage-meters { display: flex; flex-wrap: wrap; gap: .75rem 2rem; flex: 1 1 auto; }
+.bbr-storage-meters > * { flex: 1 1 12rem; max-width: 20rem; }
+.bbr-storage-identity { display: grid; gap: .2rem; margin-inline-start: auto; color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; text-align: end; }
+
+/* A rate keeps its direction in a fixed column: the value grows to the right
+ * of the arrow, so the arrow never moves and the numbers do not jitter. */
+.bbr-rate-direction { display: flex; align-items: baseline; gap: .25rem; min-width: 0; }
+.bbr-rate-arrow { flex: 0 0 auto; color: var(--bbr-accent-strong); font-weight: 700; }
+.bbr-rate-value { color: var(--bbr-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bbr-rate-down .bbr-rate-arrow { color: var(--bbr-accent-strong); }
+.bbr-rate-up .bbr-rate-arrow { color: var(--bbr-muted); }
+
+/* A panel without data leaves the layout entirely, even when its display
+ * comes from a class rule that would otherwise beat the hidden attribute. */
+.bbr-panel[hidden] { display: none; }
+
+/* Flow offload share: the ratio counts bound connections, not bytes. */
+.bbr-offload { display: grid; gap: .6rem; }
+.bbr-offload-head { display: flex; align-items: baseline; gap: .45rem; }
+.bbr-offload-value { color: var(--bbr-text); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.bbr-offload-caption { color: var(--bbr-muted); font-size: var(--fs-xs); }
+.bbr-offload-bar { display: flex; width: 100%; height: .4rem; overflow: hidden; border-radius: .2rem; background: transparent; }
+.bbr-offload-seg { display: block; height: 100%; }
+.bbr-offload-seg-hardware { background: var(--bbr-accent); }
+.bbr-offload-seg-software { background: var(--bbr-accent-strong); opacity: .45; }
+.bbr-offload-seg-plain { background: var(--bbr-selected); }
+.bbr-offload-legend { display: flex; flex-wrap: wrap; gap: .35rem .9rem; color: var(--bbr-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.bbr-offload-item { display: inline-flex; align-items: center; gap: .35rem; }
+.bbr-offload-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--bbr-border); }
+.bbr-offload-bound .bbr-offload-dot { background: var(--bbr-accent); }
+.bbr-offload-unbound .bbr-offload-dot { background: var(--bbr-accent-strong); opacity: .45; }
+.bbr-offload-bound { color: var(--bbr-text); }
+
+/* The system panel: one full-width row of blocks, so the two columns above it
+ * end together instead of leaving a hole under the shorter one. */
+.bbr-system { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.1rem 1.5rem; }
+.bbr-system-block { display: grid; gap: .25rem; }
+.bbr-system-block h3 { margin: 0; color: var(--bbr-muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.bbr-system-value { color: var(--bbr-text); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+.bbr-system-value-unit { color: var(--bbr-muted); font-size: var(--fs-sm); font-weight: 550; }
+.bbr-system-line { display: flex; align-items: center; gap: .5rem; color: var(--bbr-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.bbr-bar { height: .4rem; overflow: hidden; border-radius: .2rem; background: var(--bbr-selected); }
+.bbr-system-meter { display: grid; gap: .3rem; }
+.bbr-system-meter-head { display: flex; justify-content: space-between; gap: .75rem; color: var(--bbr-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.bbr-system-meter-head span:last-child { color: var(--bbr-text); white-space: nowrap; }
+.bbr-bar span { display: block; height: 100%; border-radius: .2rem; background: var(--bbr-ok); }
+.bbr-bar-warn span { background: var(--bbr-warn); }
+.bbr-bar-danger span { background: var(--bbr-danger); }
+.bbr-spark { display: grid; gap: .25rem; min-width: 0; color: var(--bbr-muted); font-size: var(--fs-2xs); }
+.bbr-spark-label { white-space: nowrap; }
+.bbr-spark svg { width: 100%; height: 2.75rem; }
+.bbr-spark-line { fill: none; stroke: var(--bbr-accent); stroke-width: 1.5; }
+
+.bbr-loading { min-height: 5rem; display: grid; place-items: center; color: var(--bbr-muted); }
+.bbr-notice { margin: 0 0 1rem; padding: 1rem 1.25rem; border: 1px solid var(--bbr-border); border-inline-start: .25rem solid var(--bbr-accent); border-radius: .4rem; background: var(--bbr-surface); }
+.bbr-notice p { margin: .4rem 0 0; }
+.bbr-login { width: min(100% - 2rem, 32rem); margin: clamp(2rem, 10vh, 6rem) auto; padding: clamp(1.25rem, 4vw, 2rem); background: var(--bbr-surface); border: 1px solid var(--bbr-border); border-radius: .75rem; box-shadow: 0 1rem 3rem rgb(15 23 42 / 8%); }
+.bbr-login h1 { margin-block-start: 0; }
+
+@media (max-width: 48rem) {
+	#bbr-topbar { gap: .5rem; padding-inline: .75rem; flex-wrap: wrap; row-gap: .25rem; }
+	.bbr-brand span { display: none; }
+	.bbr-drawer-toggle { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .4rem .7rem; border: 1px solid var(--bbr-control-border); border-radius: .35rem; background: var(--bbr-surface); color: var(--bbr-text); font: inherit; white-space: nowrap; }
+	#bbr-domains { order: 3; flex: 1 0 100%; min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
+	#bbr-domains a, #bbr-domains button { white-space: nowrap; }
+	.bbr-domain-count { display: none; }
+	.bbr-search { order: 1; flex: 1 1 auto; min-width: 4rem; }
+	.bbr-actions { order: 2; margin-inline-start: 0; }
+	.bbr-actions .bbr-logout { min-height: 2.25rem; padding: .3rem .5rem; }
+	.bbr-darkmode { min-width: 2.25rem; min-height: 2.25rem; }
+	.bbr-clock { font-size: var(--fs-sm); }
+	.bbr-changes { min-height: 2.25rem; }
+	.bbr-user-toggle { min-height: 2.25rem; padding: .3rem .55rem; }
+	#bbr-shell { display: block; }
+	#bbr-context { position: fixed; z-index: 30; inset: var(--bbr-topbar-height) auto 0 0; width: min(var(--bbr-sidebar-width), 85vw); overflow-y: auto; transform: translateX(-105%); visibility: hidden; transition: transform .18s ease, visibility .18s ease; box-shadow: 0 1rem 2rem rgb(15 23 42 / 14%); }
+	#bbr-shell.drawer-open #bbr-context { transform: translateX(0); visibility: visible; }
+	#bbr-shell.drawer-open .bbr-drawer-backdrop { display: block; }
+	#bbr-context a, #bbr-context button { min-height: 2.5rem; }
+	#maincontent { padding: 1rem; }
+	.bbr-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+	.bbr-storage { grid-template-columns: minmax(0, 1fr); }
+	.bbr-ports { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.bbr-chart-plot { height: 8rem; }
+	.bbr-topology { display: none; }
+	.bbr-topology-list { display: grid; }
+	.bbr-dashboard-head { align-items: flex-start; flex-direction: column; }
+	.bbr-dashboard-card { padding: 1rem; }
+	.bbr-dashboard-card .table { display: block; max-width: 100%; overflow-x: auto; }
+	.bbr-dashboard-card .table th, .bbr-dashboard-card .table td { padding: .55rem .6rem; }
+	.bbr-dashboard-card .table tbody th { width: auto; }
+	.bbr-dashboard-actions { align-items: stretch; }
+	.bbr-dashboard-actions > * { flex: 1 1 auto; text-align: center; }
+}
+
+@media (min-width: 48.0625rem) {
+	#bbr-context-search { max-width: 22rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

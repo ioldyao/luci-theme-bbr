@@ -1,0 +1,13 @@
+{
+  "luci-theme-bbr": {
+    "description": "Grant read-only access to bbr status data",
+    "read": {
+      "ubus": {
+        "system": [ "board", "info" ],
+        "network.interface": [ "dump" ],
+        "luci.bbr": [ "stat" ],
+        "uci": [ "changes" ]
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>{{ entityencode(striptags(boardinfo?.hostname ?? '?'), true) }}</title>
+		{#
+			Apply the remembered colour scheme before the first paint. The shell
+			offers the switch itself; this only avoids a flash of the wrong
+			palette for the stored choice and the system preference.
+		#}
+		<script>
+			(function() {
+				var key = 'bbr-theme-darkmode',
+				    saved = null;
+
+				try {
+					saved = window.localStorage.getItem(key);
+				}
+				catch (error) {
+					/* A blocked storage only loses the persisted choice. */
+				}
+
+				var dark = saved === 'true' ||
+					(saved !== 'false' && window.matchMedia &&
+						window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+				document.documentElement.setAttribute('data-darkmode', dark ? 'true' : 'false');
+			})();
+		</script>
+		{#
+			The vendored LuCI widget styles load first; the theme stylesheet
+			loads after them and therefore wins on equal specificity.
+		#}
+		<link rel="stylesheet" href="{{ media }}/base.css">
+		<link rel="stylesheet" href="{{ media }}/cascade.css">
+		<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
+		{% if (dispatched?.css): %}
+			<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
+		{% endif %}
+		{% if (css): %}
+			<style title="text/css">{{ css }}</style>
+		{% endif %}
+		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+		<script src="{{ resource }}/cbi.js"></script>
+	</head>
+	<body class="lang_{{ dispatcher.lang }}">
+		{% if (!blank_page): %}
+			<header id="bbr-topbar">
+				<a class="bbr-brand" href="/" aria-label="{{ _('Home') }}">
+					<img src="{{ media }}/logo.svg" alt="">
+					<span>{{ entityencode(striptags(boardinfo?.hostname ?? '?'), true) }}</span>
+				</a>
+				<button class="bbr-drawer-toggle" type="button" aria-controls="bbr-context" aria-expanded="false">
+					{{ _('Menu') }}
+				</button>
+				<nav id="bbr-domains" aria-label="{{ _('Product domains') }}"></nav>
+				<div class="bbr-search" role="search"></div>
+				{#
+					The clock is updated by the shell once per minute. Keep the
+					element in the static markup so it also shows a value before
+					the shell module has loaded.
+				#}
+				<time id="bbr-clock" class="bbr-clock" aria-label="{{ _('Current time') }}"></time>
+				<div id="indicators" class="bbr-actions"></div>
+				{#
+					Navigation progress bar for theme-owned SPA mounts. The shell
+					reveals it when a mount begins and hides it once the mount
+					settled; ordinary full-page navigations unload the page.
+				#}
+				<div id="bbr-progress" aria-hidden="true" hidden></div>
+			</header>
+			<div id="bbr-shell">
+				<aside id="bbr-context" aria-label="{{ _('Pages') }}"></aside>
+				<main id="maincontent" tabindex="-1">
+					{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+						<div class="bbr-notice" role="status">
+							<strong>{{ _('No password set!') }}</strong>
+							<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+							{% if (dispatcher.lookup("admin/system/admin")): %}
+								<a href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a>
+							{% endif %}
+						</div>
+					{% endif %}
+					{% if (boardinfo.rootfs_type == "initramfs"): %}
+						<div class="bbr-notice" role="status">
+							<strong>{{ _('System running in recovery (initramfs) mode.') }}</strong>
+							<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+						</div>
+					{% endif %}
+					<noscript><div class="bbr-notice">{{ _('JavaScript required!') }} {{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</div></noscript>
+					<div id="tabmenu" style="display:none"></div>
+			{% endif %}

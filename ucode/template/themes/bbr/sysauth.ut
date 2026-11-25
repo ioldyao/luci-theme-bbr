@@ -1,0 +1,78 @@
+{%
+	const boardinfo = ubus.call('system', 'board') ?? {};
+
+	/*
+	 * A login reached from the bare dispatcher root or from "/admin" is a
+	 * landing login: post to the canonical admin root so the client-side
+	 * landing redirect can take the user to the bbr. A login reached
+	 * from a deep link keeps the default action (the current URL), so the
+	 * user returns to the page they originally asked for.
+	 */
+	const requestPath = ctx.request_path ?? [];
+	const landingLogin = length(requestPath) == 0 ||
+		(length(requestPath) == 1 && requestPath[0] == 'admin');
+-%}
+{% include('header', { blank_page: true }) %}
+
+<main class="bbr-login">
+	<h1>{{ _('Authorization Required') }}</h1>
+	<p>{{ entityencode(striptags(boardinfo?.hostname ?? '?'), true) }}</p>
+	{% if (fuser): %}
+		<div class="bbr-notice" role="alert">{{ _('Invalid username and/or password! Please try again.') }}</div>
+	{% endif %}
+	{% if (auth_message): %}
+		<div class="bbr-notice" role="status">{{ entityencode(auth_message, true) }}</div>
+	{% endif %}
+	<form method="post" class="cbi-map"{% if (landingLogin): %} action="{{ dispatcher.build_url('admin') }}"{% endif %}>
+		<div class="cbi-section"><div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="luci_username">{{ _('Username') }}</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" name="luci_username" id="luci_username" autocomplete="username" value="{{ entityencode(duser, true) }}">
+				</div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="luci_password">{{ _('Password') }}</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="password" name="luci_password" id="luci_password" autocomplete="current-password">
+				</div>
+			</div>
+			{% if (auth_fields): %}
+				{% for (let field in auth_fields): %}
+					<div class="cbi-value">
+						<label class="cbi-value-title" for="{{ entityencode(field.name, true) }}">{{ _(field.label ?? field.name) }}</label>
+						<div class="cbi-value-field">
+							<input class="cbi-input-text" type="{{ entityencode(field.type ?? 'text', true) }}" name="{{ entityencode(field.name, true) }}" id="{{ entityencode(field.name, true) }}"
+								{% if (field.placeholder): %} placeholder="{{ entityencode(field.placeholder, true) }}"{% endif %}
+								{% if (field.inputmode): %} inputmode="{{ entityencode(field.inputmode, true) }}"{% endif %}
+								{% if (field.pattern): %} pattern="{{ entityencode(field.pattern, true) }}"{% endif %}
+								{% if (field.maxlength): %} maxlength="{{ entityencode(`${field.maxlength}`, true) }}"{% endif %}
+								{% if (field.autocomplete): %} autocomplete="{{ entityencode(field.autocomplete, true) }}"{% endif %}
+								{% if (field.required): %} required{% endif %}>
+						</div>
+					</div>
+				{% endfor %}
+			{% endif %}
+			{% if (auth_html): %}
+				<div class="cbi-value">{{ auth_html }}</div>
+			{% endif %}
+		</div></div>
+		<div class="cbi-page-actions">
+			<input type="submit" value="{{ _('Log in') }}" class="btn cbi-button cbi-button-apply">
+		</div>
+	</form>
+	{% if (auth_assets): %}
+		{% for (let asset in auth_assets): %}
+			{% if (asset.type == 'script'): %}<script src="{{ asset.src }}"></script>{% endif %}
+		{% endfor %}
+	{% endif %}
+	{#
+		Mount point for ui.instantiateView(). The login form above is rendered by
+		the server and works without JavaScript, so nothing is instantiated here
+		yet; a module can be mounted into this container later without changing
+		the template contract.
+	-#}
+	<div id="view"></div>
+</main>
+
+{% include('footer', { blank_page: true }) %}

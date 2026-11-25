@@ -1,0 +1,439 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-theme-bbr\n"
+"PO-Revision-Date: 2026-11-23 00:00+0000\n"
+"Last-Translator: LuCI translators\n"
+"Language-Team: Chinese (Simplified Han script)\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ucode/template/themes/bbr/sysauth.ut:18
+msgid "Authorization Required"
+msgstr "需要授权"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:454
+msgid "available"
+msgstr "可用"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:533
+msgid "Flow offload"
+msgstr "流量卸载"
+
+msgid "Hardware offload"
+msgstr "硬件卸载加速"
+
+#: htdocs/luci-static/resources/bbr-shell.js:1397
+msgid "Breadcrumb"
+msgstr "面包屑导航"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:429
+msgid "CPU"
+msgstr "CPU"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:463
+msgid "Cached"
+msgstr "缓存"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:206
+#: htdocs/luci-static/resources/view/bbr/clients.js:365
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:725
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:15
+msgid "Clients"
+msgstr "客户端"
+
+#: htdocs/luci-static/resources/bbr-shell.js:489
+msgid "Close menu"
+msgstr "关闭菜单"
+
+#: htdocs/luci-static/resources/bbr-ia.js:18
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:3
+msgid "BBR"
+msgstr "控制台"
+
+#: ucode/template/themes/bbr/header.ut:71
+msgid "Current time"
+msgstr "当前时间"
+
+#: htdocs/luci-static/resources/bbr-shell.js:661
+msgid "Dark mode"
+msgstr "深色模式"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:703
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:864
+#: root/usr/share/luci/menu.d/luci-theme-bbr.json:9
+msgid "Dashboard"
+msgstr "仪表盘"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:148
+msgid "Device"
+msgstr "设备"
+
+#: htdocs/luci-static/resources/bbr-shell.js:1369
+msgid "Domain pages"
+msgstr "域页面"
+
+#: htdocs/luci-static/resources/bbr-ia.js:34
+msgid "Extensions"
+msgstr "扩展"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:337
+msgid "Filter by name, address or network"
+msgstr "按名称、地址或网络筛选"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:338
+msgid "Filter clients"
+msgstr "筛选客户端"
+
+#: htdocs/luci-static/resources/bbr-ia.js:63
+msgid "Firewall"
+msgstr "防火墙"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:716
+msgid "Firmware"
+msgstr "固件"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:466
+msgid "Free"
+msgstr "空闲"
+
+#: ucode/template/themes/bbr/header.ut:88
+msgid "Go to password configuration..."
+msgstr "转到密码配置…"
+
+#: root/usr/share/rpcd/acl.d/luci-theme-bbr.json:3
+msgid "Grant read-only access to bbr status data"
+msgstr "授予对控制台状态数据的只读访问权限"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:534
+msgid "Software offload"
+msgstr "软件卸载加速"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:727
+msgid "Hardware acceleration"
+msgstr "硬件加速"
+
+#: ucode/template/themes/bbr/header.ut:57
+msgid "Home"
+msgstr "主页"
+
+#: htdocs/luci-static/resources/bbr-panels.js:411
+msgid "Internet"
+msgstr "接口"
+
+#: ucode/template/themes/bbr/sysauth.ut:21
+msgid "Invalid username and/or password! Please try again."
+msgstr "无效的用户名或密码！请重试。"
+
+#: ucode/template/themes/bbr/header.ut:98
+msgid "JavaScript required!"
+msgstr "需要 JavaScript！"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:500
+msgid "Kernel"
+msgstr "内核"
+
+#: htdocs/luci-static/resources/bbr-shell.js:911
+msgid "Language and Style"
+msgstr "语言和界面"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:153
+msgid "Last activity"
+msgstr "最后活动"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:432
+msgid "Load average"
+msgstr "平均负载"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:428
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:131
+msgid "Loading..."
+msgstr "加载中…"
+
+#: ucode/template/themes/bbr/sysauth.ut:61
+msgid "Log in"
+msgstr "登录"
+
+#: htdocs/luci-static/resources/bbr-shell.js:916
+msgid "Log out"
+msgstr "退出"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:451
+msgid "Memory"
+msgstr "内存"
+
+#: ucode/template/themes/bbr/header.ut:62
+msgid "Menu"
+msgstr "菜单"
+
+#: htdocs/luci-static/resources/bbr-ia.js:30
+msgid "Monitoring"
+msgstr "监控"
+
+#: htdocs/luci-static/resources/bbr-shell.js:999
+msgid "More domains"
+msgstr "更多域"
+
+#: htdocs/luci-static/resources/bbr-ia.js:20
+#: htdocs/luci-static/resources/view/bbr/clients.js:149
+msgid "Network"
+msgstr "网络"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:248
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:724
+msgid "Network path"
+msgstr "网络"
+
+msgid "Not connected"
+msgstr "未连接"
+
+#: ucode/template/themes/bbr/header.ut:95
+msgid ""
+"No changes to settings will be stored and are lost after rebooting. This "
+"mode should only be used to install a firmware upgrade"
+msgstr "设置更改不会保存，并会在重启后丢失。此模式仅应用于安装固件升级。"
+
+#: ucode/template/themes/bbr/header.ut:85
+msgid "No password set!"
+msgstr "未设置密码！"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:130
+msgid "Offline"
+msgstr "离线"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:130
+msgid "Online"
+msgstr "在线"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:527
+msgid "Share of the connections the kernel offloads to the hardware"
+msgstr "内核卸载到硬件的连接占比"
+
+#: ucode/template/themes/bbr/header.ut:81
+msgid "Pages"
+msgstr "页面"
+
+#: ucode/template/themes/bbr/sysauth.ut:35
+msgid "Password"
+msgstr "密码"
+
+#: htdocs/luci-static/resources/bbr-shell.js:770
+#: htdocs/luci-static/resources/bbr-shell.js:801
+#: htdocs/luci-static/resources/bbr-shell.js:807
+msgid "Pending changes"
+msgstr "待应用的更改"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:726
+msgid "Ports"
+msgstr "端口"
+
+#: ucode/template/themes/bbr/header.ut:64
+msgid "Product domains"
+msgstr "产品域"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:715
+msgid "Reboot"
+msgstr "重启"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:370
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:714
+msgid "Refresh"
+msgstr "刷新"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:477
+#: htdocs/luci-static/resources/bbr-shell.js:1278
+#: htdocs/luci-static/resources/bbr-shell.js:1281
+msgid "Search pages"
+msgstr "搜索页面"
+
+#: htdocs/luci-static/resources/bbr-ia.js:24
+msgid "Security"
+msgstr "安全"
+
+#: htdocs/luci-static/resources/bbr-ia.js:28
+msgid "Services"
+msgstr "服务"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:360
+msgid "Show online only"
+msgstr "仅显示在线"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:150
+msgid "Status"
+msgstr "状态"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:489
+msgid "Storage"
+msgstr "根存储"
+
+#: htdocs/luci-static/resources/bbr-ia.js:32
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:498
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:728
+msgid "System"
+msgstr "系统"
+
+#: ucode/template/themes/bbr/header.ut:94
+msgid "System running in recovery (initramfs) mode."
+msgstr "系统在恢复（initramfs）模式下运行。"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:435
+msgid "Temperature"
+msgstr "温度"
+
+#: ucode/template/themes/bbr/header.ut:86
+msgid ""
+"There is no password set on this router. Please configure a root password to "
+"protect the web interface."
+msgstr "此路由器尚未设置密码。请配置 root 密码以保护 Web 界面。"
+
+#: htdocs/luci-static/resources/bbr-panels.js:425
+msgid "This device"
+msgstr "此设备"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:152
+msgid "Total"
+msgstr "总流量"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:151
+msgid "Traffic"
+msgstr "流量"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:116
+#: htdocs/luci-static/resources/view/bbr/clients.js:234
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:138
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:145
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:433
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:457
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:656
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:662
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:667
+msgid "Unavailable"
+msgstr "不可用"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:432
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:135
+msgid "Unavailable (no permission or RPC error)"
+msgstr "不可用（无权限或 RPC 错误）"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:706
+msgid "Updated at"
+msgstr "更新于"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:373
+msgid "Uplink"
+msgstr "上行链路"
+
+#: htdocs/luci-static/resources/bbr-panels.js:429
+msgid "Uptime"
+msgstr "已运行时长"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:461
+msgid "Used"
+msgstr "已用"
+
+#: htdocs/luci-static/resources/bbr-shell.js:898
+#: htdocs/luci-static/resources/bbr-shell.js:899
+msgid "User menu"
+msgstr "用户菜单"
+
+#: ucode/template/themes/bbr/sysauth.ut:29
+msgid "Username"
+msgstr "用户名"
+
+#: htdocs/luci-static/resources/bbr-ia.js:26
+msgid "VPN"
+msgstr "VPN"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:415
+msgid "View clients"
+msgstr "查看客户端"
+
+#: htdocs/luci-static/resources/bbr-ia.js:22
+msgid "Wireless"
+msgstr "无线"
+
+#: ucode/template/themes/bbr/header.ut:98
+msgid ""
+"You must enable JavaScript in your browser or LuCI will not work properly."
+msgstr "您必须在浏览器中启用 JavaScript，否则 LuCI 将无法正常工作。"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:528
+msgid "hardware offload share"
+msgstr "硬件卸载占比"
+
+msgid "Not offloaded"
+msgstr "未卸载"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:544
+msgid "collecting data…"
+msgstr "正在采集数据…"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:140
+msgid "just now"
+msgstr "刚刚"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:563
+msgid "last 5 minutes"
+msgstr "最近 5 分钟"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:188
+#: htdocs/luci-static/resources/view/bbr/dashboard.js:414
+msgid "online / known"
+msgstr "在线 / 已知"
+
+#: htdocs/luci-static/resources/view/bbr/clients.js:140
+msgid "s ago"
+msgstr "秒前"
+
+#~ msgid "Software forwarding"
+#~ msgstr "软件转发"
+
+msgid "5 minutes ago"
+msgstr "5 分钟前"
+
+msgid "Connections"
+msgstr "连接数"
+
+msgid "Download"
+msgstr "下行"
+
+msgid "Link"
+msgstr "链路"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "Storage and firmware"
+msgstr "存储与固件"
+
+msgid "System health"
+msgstr "系统健康"
+
+msgid "Throughput"
+msgstr "吞吐"
+
+msgid "Uplink throughput over the last five minutes"
+msgstr "上行网络最近五分钟的吞吐"
+
+msgid "Upload"
+msgstr "上行"
+
+msgid "WAN link"
+msgstr "WAN 链路"
+
+msgid "now"
+msgstr "现在"
+
+msgid "peak"
+msgstr "峰值"
+
+msgid "up"
+msgstr "运行"
+
+msgid "WAN throughput"
+msgstr "WAN 吞吐"
+
+msgid "WAN throughput over the last five minutes"
+msgstr "WAN 最近五分钟的吞吐"
