@@ -24,10 +24,18 @@ Build it inside an OpenWrt buildroot as a package:
 make package/luci-theme-bbr/compile
 ```
 
-Then install the resulting `luci-theme-bbr-*.apk` on the router:
+Then install the resulting theme and translation packages on the router:
 
 ```sh
-apk add --allow-untrusted /tmp/luci-theme-bbr-*.apk
+apk add --allow-untrusted /tmp/luci-theme-bbr-*.apk /tmp/luci-i18n-bbr-zh-cn-*.apk
+```
+
+When reinstalling a development build whose git revision has not changed, apk
+can treat the package as already installed and skip both the files and the
+post-install script. Use `--force-reinstall` for those test iterations:
+
+```sh
+apk add --force-reinstall --allow-untrusted /tmp/luci-theme-bbr-*.apk /tmp/luci-i18n-bbr-zh-cn-*.apk
 ```
 
 The theme registers itself as `luci.themes.BBR` and becomes the active theme
@@ -54,7 +62,7 @@ router.
 ## Tests
 
 ```sh
-node --test tests/
+node --test tests/*.test.mjs
 sh tests/check-package.sh
 ```
 
