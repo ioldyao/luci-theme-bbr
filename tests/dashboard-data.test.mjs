@@ -8,7 +8,8 @@ const dashboard = new Function(dashboardSrc)();
 const { normalizeLoad, formatUptime, normalizeBoard } = dashboard;
 const acl = JSON.parse(readFileSync(new URL('../root/usr/share/rpcd/acl.d/luci-theme-bbr.json', import.meta.url), 'utf8'))['luci-theme-bbr'];
 const menu = JSON.parse(readFileSync(new URL('../root/usr/share/luci/menu.d/luci-theme-bbr.json', import.meta.url), 'utf8'));
-const dashboardCss = readFileSync(new URL('../htdocs/luci-static/bbr/cascade.css', import.meta.url), 'utf8');
+const dashboardCss = readFileSync(new URL('../htdocs/luci-static/bbr/dashboard.css', import.meta.url), 'utf8');
+const cascadeCss = readFileSync(new URL('../htdocs/luci-static/bbr/cascade.css', import.meta.url), 'utf8');
 
 test('normalizes fixed-point load averages', () => assert.deepEqual(normalizeLoad([65535, 32768, 0]), [ 1, 32768 / 65535, 0 ]));
 test('refuses load averages that are not a list of three numbers', () => {
@@ -76,26 +77,39 @@ test('the dashboard polls the counters every two seconds and links to system act
 
 test('dashboard classes are styled and stay responsive', () => {
   for (const selector of [
-    '.bbr-dashboard', '.bbr-dashboard-head', '.bbr-dashboard-toolbar',
-    '.bbr-dashboard-grid', '.bbr-panel', '.bbr-panel-body',
-    '.bbr-topology', '.bbr-clients-summary', '.bbr-clients-table',
-    '.bbr-ports', '.bbr-port', '.bbr-port-bar-rail',
-    '.bbr-strip', '.bbr-chart-plot', '.bbr-chart-line', '.bbr-chart-scale',
-    '.bbr-storage', '.bbr-system', '.bbr-system-block', '.bbr-system-value', '.bbr-bar'
+    '.bbr-dashboard', '.bbr-head', '.bbr-verdict', '.bbr-verdict-title', '.bbr-verdict-detail',
+    '.bbr-gauge', '.bbr-head-actions', '.bbr-updated', '.bbr-refresh',
+    '.bbr-tiles', '.bbr-tile', '.bbr-tile-head', '.bbr-tile-label', '.bbr-tile-value',
+    '.bbr-tile-sub', '.bbr-tile-spark', '.bbr-tile-meter', '.bbr-tile-offload',
+    '.bbr-ico', '.bbr-card', '.bbr-card-head', '.bbr-card-title', '.bbr-card-body', '.bbr-row',
+    '.bbr-card-path-body', '.bbr-path', '.bbr-path-node', '.bbr-path-icon', '.bbr-path-title',
+    '.bbr-path-link', '.bbr-path-track', '.bbr-packet', '.bbr-path-rate',
+    '.bbr-traffic', '.bbr-legend', '.bbr-traffic-value', '.bbr-traffic-meta',
+    '.bbr-chart', '.bbr-chart-plot', '.bbr-chart-grid', '.bbr-chart-line', '.bbr-chart-scale',
+    '.bbr-chart-xticks', '.bbr-chart-cursor', '.bbr-chart-tip', '.bbr-chart-end',
+    '.bbr-sys', '.bbr-sys-row', '.bbr-sys-value', '.bbr-bar', '.bbr-spark',
+    '.bbr-offload-bar', '.bbr-offload-legend',
+    '.bbr-ports', '.bbr-port', '.bbr-port-bar-rail'
   ])
     assert.ok(dashboardCss.includes(selector), `missing style for ${selector}`);
-  assert.match(dashboardCss, /\.bbr-dashboard-grid\s*\{[^}]*grid-template-columns/);
-  assert.match(dashboardCss, /max-width:\s*48rem[\s\S]*\.bbr-dashboard-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  /* The strip, the port matrix and the storage row span both columns. */
-  assert.match(dashboardCss, /\.bbr-panel-strip,\s*\.bbr-panel-ports,\s*\.bbr-panel-storage\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
-  assert.doesNotMatch(dashboardCss, /\.bbr-panel-(?:traffic|clients|offload)\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
-  assert.match(dashboardCss, /\.bbr-dashboard-side\s*\{[^}]*display:\s*grid/);
-  /* The health blocks share one row instead of stacking into a tall column. */
-  assert.match(dashboardCss, /\.bbr-system\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit/);
-  assert.match(dashboardCss, /\.bbr-clients-summary\s*\{[^}]*display:\s*flex/);
-  /* The port strip lays its cells out in one row and wraps on a phone. */
+
+  /* The page is one capped column; the tiles are six across and the row is
+   * the chart beside the system column. */
+  assert.match(dashboardCss, /\.bbr-dashboard\s*\{[^}]*max-width:\s*1320px/);
+  assert.match(dashboardCss, /\.bbr-tiles\s*\{[^}]*grid-template-columns:\s*repeat\(6/);
+  assert.match(dashboardCss, /\.bbr-row\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*2fr\)/);
   assert.match(dashboardCss, /\.bbr-ports\s*\{[^}]*grid-auto-flow:\s*column/);
-  assert.match(dashboardCss, /prefers-reduced-motion/);
+  /* The path canvas is dotted and the packets move. */
+  assert.match(dashboardCss, /\.bbr-card-path-body\s*\{[^}]*radial-gradient/);
+  assert.match(dashboardCss, /@keyframes bbr-packet/);
+  assert.match(dashboardCss, /\.bbr-packet\s*\{[^}]*animation-name:\s*bbr-packet/);
+  /* Below 900px the row collapses and the tiles wrap to three. */
+  assert.match(dashboardCss, /max-width:\s*900px[\s\S]*\.bbr-row\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(dashboardCss, /max-width:\s*1180px[\s\S]*\.bbr-tiles\s*\{[^}]*grid-template-columns:\s*repeat\(3/);
+  /* The shared content column and the form controls live in the shell sheet. */
+  assert.match(cascadeCss, /#maincontent\s*\{[^}]*width:\s*100%/);
+  assert.match(cascadeCss, /\.cbi-value label\.cbi-value-title\s*\{\s*color:/);
+  assert.match(cascadeCss, /prefers-reduced-motion/);
 });
 
 test('exports the panel polling and visibility integration', async () => {

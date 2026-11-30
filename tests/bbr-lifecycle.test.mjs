@@ -6,6 +6,8 @@ const modulePath = new URL('../htdocs/luci-static/resources/bbr-lifecycle.js', i
 const src = readFileSync(modulePath, 'utf8');
 const dashboardSrc = readFileSync(new URL('../htdocs/luci-static/resources/view/bbr/dashboard.js', import.meta.url), 'utf8');
 const panelsSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-panels.js', import.meta.url), 'utf8');
+const themeSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-theme.js', import.meta.url), 'utf8');
+const themeApi = new Function(themeSrc)();
 
 function createHarness() {
   let nextTimer = 1;
@@ -85,7 +87,7 @@ function createDom() {
     return element;
   }
 
-  const document = { createTextNode: text => ({ text }), visibilityState: 'visible' };
+  const document = { createTextNode: text => ({ text }), createElementNS: (ns, name) => node(name), visibilityState: 'visible' };
   const L = { url: path => `/${path}` };
   const view = { extend: api => api };
 
@@ -95,8 +97,8 @@ function createDom() {
 function loadDashboard(lifecycle, documentOverride) {
   const dom = createDom();
   const panels = new Function(panelsSrc)();
-  const dashboard = new Function('lifecycle', 'view', 'E', 'document', 'L', 'panels', dashboardSrc)(
-    lifecycle, dom.view, dom.E, documentOverride || dom.document, dom.L, panels
+  const dashboard = new Function('lifecycle', 'view', 'E', 'document', 'L', 'panels', 'theme', dashboardSrc)(
+    lifecycle, dom.view, dom.E, documentOverride || dom.document, dom.L, panels, themeApi
   );
   return { dashboard, dom };
 }
@@ -305,9 +307,16 @@ test('the dashboard keeps its timer while hidden and resumes when visible', () =
     addEventListener(type, fn, opts) { listeners.push({ target: 'window', type, fn, opts }); },
     removeEventListener() {}
   };
+  const svgNode = name => ({
+    tag: name, childNodes: [], attrs: {}, style: {},
+    appendChild(child) { this.childNodes.push(child); return child; },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    getAttribute(name) { return this.attrs[name] != null ? this.attrs[name] : null; }
+  });
   const doc = {
     visibilityState: 'hidden',
     createTextNode: text => ({ text }),
+    createElementNS: (ns, name) => svgNode(name),
     addEventListener(type, fn, opts) { listeners.push({ target: 'document', type, fn, opts }); },
     removeEventListener() {}
   };

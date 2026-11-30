@@ -57,7 +57,31 @@ export function createDom() {
 					this.listeners.set(type, []);
 				this.listeners.get(type).push(handler);
 			},
-			get className() { return this.attrs.class || ''; }
+			get className() { return this.attrs.class || ''; },
+			get classList() {
+				const node = this;
+				const read = () => String(node.attrs.class || '').split(/\s+/).filter(Boolean);
+				const write = list => { node.attrs.class = list.join(' '); };
+
+				return {
+					contains: name => read().includes(name),
+					add: (...names) => { const list = read(); names.forEach(name => { if (!list.includes(name)) list.push(name); }); write(list); },
+					remove: (...names) => write(read().filter(name => !names.includes(name))),
+					toggle: (name, force) => {
+						const list = read();
+						const has = list.includes(name);
+						const on = force === undefined ? !has : !!force;
+
+						if (on && !has)
+							list.push(name);
+						if (!on && has)
+							list.splice(list.indexOf(name), 1);
+						write(list);
+
+						return on;
+					}
+				};
+			}
 		};
 
 		return node;

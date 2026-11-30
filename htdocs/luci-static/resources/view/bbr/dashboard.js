@@ -4,6 +4,7 @@
 'require ui';
 'require bbr-lifecycle as lifecycle';
 'require bbr-panels as panels';
+'require bbr-theme as theme';
 
 /*
  * BBR theme dashboard.
@@ -47,15 +48,6 @@ const HISTORY_LIMIT = 150;
 const RATE_WINDOW = 10;
 
 const LOAD_SCALE = 65535;
-
-/*
- * The geometry of the rate rows. The chip keeps a fixed width and the arrow
- * keeps a fixed column, so a value that grows from "0 B/s" to "183.6 kB/s"
- * never moves the direction marker or the chip around it.
- */
-const CHIP_WIDTH = 118;
-const CHIP_HEIGHT = 34;
-const RATE_ARROW_OFFSET = 16;
 
 /* Convert the fixed point load averages reported by "system info". */
 function normalizeLoad(load) {
@@ -140,10 +132,6 @@ function stateLabel(result) {
 	return null;
 }
 
-/* A value that never renders an empty or missing value silently. */
-function valueOr(value, fallback) {
-	return (value == null || value === '') ? (fallback != null ? fallback : _('Unavailable')) : String(value);
-}
 
 function svgElement(name, attrs, children) {
 	const node = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -151,220 +139,299 @@ function svgElement(name, attrs, children) {
 	for (const key of Object.keys(attrs || {}))
 		node.setAttribute(key, attrs[key]);
 
-	for (const child of children || [])
+	const list = Array.isArray(children) ? children : (children ? [ children ] : []);
+
+	for (const child of list)
 		node.appendChild(child);
 
 	return node;
 }
 
+/* --- Icons ---------------------------------------------------------------- */
+
+/* The small line icons the tiles and cards carry. Drawn on a 16px grid with
+ * the current colour, so they inherit the tile's tone. */
+const ICONS = {
+	globe: [
+		[ 'circle', { cx: 8, cy: 8, r: 6.2 } ],
+		[ 'path', { d: 'M1.8 8h12.4' } ],
+		[ 'path', { d: 'M8 1.8c1.9 1.7 2.9 3.8 2.9 6.2S9.9 12.5 8 14.2C6.1 12.5 5.1 10.4 5.1 8S6.1 3.5 8 1.8z' } ]
+	],
+	router: [
+		[ 'rect', { x: 2, y: 8, width: 12, height: 5, rx: 1.2 } ],
+		[ 'path', { d: 'M4.5 8V4.8M11.5 8V4.8' } ]
+	],
+	grid: [
+		[ 'rect', { x: 2, y: 2, width: 5, height: 5, rx: 1 } ],
+		[ 'rect', { x: 9, y: 2, width: 5, height: 5, rx: 1 } ],
+		[ 'rect', { x: 2, y: 9, width: 5, height: 5, rx: 1 } ],
+		[ 'rect', { x: 9, y: 9, width: 5, height: 5, rx: 1 } ]
+	],
+	link: [
+		[ 'path', { d: 'M6.4 9.6 9.6 6.4' } ],
+		[ 'path', { d: 'M7.5 4.5 9 3a3.2 3.2 0 0 1 4.5 4.5L12 9' } ],
+		[ 'path', { d: 'M8.5 11.5 7 13a3.2 3.2 0 0 1-4.5-4.5L4 7' } ]
+	],
+	users: [
+		[ 'circle', { cx: 6, cy: 6, r: 2.4 } ],
+		[ 'path', { d: 'M1.8 13.3a4.6 4.6 0 0 1 8.4 0' } ],
+		[ 'path', { d: 'M10.6 4.1a2.4 2.4 0 0 1 0 4.2' } ],
+		[ 'path', { d: 'M12.2 9.4a4.6 4.6 0 0 1 2 3.9' } ]
+	],
+	activity: [
+		[ 'path', { d: 'M1.5 8.5h3l2-4.5 3 8 2-3.5h3' } ]
+	],
+	cpu: [
+		[ 'rect', { x: 3.5, y: 3.5, width: 9, height: 9, rx: 2 } ],
+		[ 'rect', { x: 6.5, y: 6.5, width: 3, height: 3 } ],
+		[ 'path', { d: 'M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2' } ]
+	],
+	memory: [
+		[ 'rect', { x: 2, y: 4, width: 12, height: 8, rx: 1.5 } ],
+		[ 'path', { d: 'M4.5 6.5v3M7 6.5v3M9.5 6.5v3M12 6.5v3' } ]
+	],
+	thermo: [
+		[ 'path', { d: 'M8 2.2a1.9 1.9 0 0 1 1.9 1.9v4.8a3.4 3.4 0 1 1-3.8 0V4.1A1.9 1.9 0 0 1 8 2.2z' } ],
+		[ 'circle', { cx: 8, cy: 11.4, r: 1.3 } ]
+	],
+	chart: [
+		[ 'path', { d: 'M2 13.5V2.5' } ],
+		[ 'path', { d: 'M2 13.5h12' } ],
+		[ 'path', { d: 'M4.5 10.5l3-3.5 2.5 2 3.5-4.5' } ]
+	],
+	route: [
+		[ 'circle', { cx: 3.5, cy: 11, r: 1.8 } ],
+		[ 'circle', { cx: 12.5, cy: 4.5, r: 1.8 } ],
+		[ 'path', { d: 'M5.3 10.2l4.9-3.9a2.2 2.2 0 0 0 .8-1.7V4.5' } ],
+		[ 'path', { d: 'M9.6 9.5h1a2.1 2.1 0 0 1 2.1 2.1v.2' } ]
+	]
+};
+
+function icon(name) {
+	const shapes = ICONS[name] || [];
+
+	return svgElement('svg', { 'class': 'bbr-ico', viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+		shapes.map(([ tag, attrs ]) => svgElement(tag, attrs)));
+}
+
+/* The verdict gauge: a ring with a check (or an exclamation). */
+function gauge(tone) {
+	const mark = tone === 'warn'
+		? svgElement('path', { 'class': 'bbr-gauge-mark', d: 'M24 15v11M24 31v.4' })
+		: svgElement('path', { 'class': 'bbr-gauge-mark', d: 'M16.4 24.6l5.3 5.3 10.4-10.5' });
+
+	return svgElement('svg', { 'class': `bbr-gauge bbr-gauge-${tone}`, viewBox: '0 0 48 48', 'aria-hidden': 'true' }, [
+		svgElement('circle', { 'class': 'bbr-gauge-track', cx: 24, cy: 24, r: 20.5 }),
+		mark
+	]);
+}
+
 /* --- Panels ------------------------------------------------------------- */
 
 /*
- * One rate of a link, drawn in two fixed slots: the arrow at x, the value a
- * constant offset after it. No matter how wide the value becomes, the arrow
- * stays where it is.
+ * The network path: the Internet, this device, the local networks and the
+ * client roster, as one chain of stops on a dotted canvas. The dots between
+ * the stops move at the rate of the link they sit on.
  */
-function rateRow(rate, x, y) {
-	const group = svgElement('g', { 'class': 'bbr-topology-rate-row', 'data-direction': rate.direction });
-	const arrow = svgElement('text', {
-		'class': 'bbr-topology-rate-arrow',
-		'data-direction': rate.direction,
-		x,
-		y
-	});
+const PATH_ICONS = { internet: 'globe', device: 'router', network: 'grid', clients: 'users' };
 
-	arrow.textContent = rate.arrow;
-	group.appendChild(arrow);
+/* A dot crosses the link in this many seconds: faster links, faster dots.
+ * Durations are quantised so a small rate change does not retime a running
+ * animation. */
+function packetDuration(rate) {
+	const value = Math.max(1, Number.isFinite(rate) ? rate : 1);
+	const seconds = Math.max(0.9, Math.min(2.8, 3.4 - Math.log10(value) * 0.28));
 
-	const value = svgElement('text', {
-		'class': 'bbr-topology-rate',
-		'data-direction': rate.direction,
-		x: x + RATE_ARROW_OFFSET,
-		y
-	});
+	return (Math.round(seconds * 5) / 5).toFixed(1);
+}
 
-	value.textContent = rate.text;
-	group.appendChild(value);
-
-	return group;
+/* The identity of a path shape: a rebuild is only needed when a node or a
+ * link appears or disappears, never when a rate changes. */
+function pathSignature(model) {
+	return model.nodes.map(node => [ node.id, node.kind, node.title, node.href || '' ].join('|')).join('~') +
+		'#' + model.edges.map(edge => `${edge.from}>${edge.to}`).join(',');
 }
 
 /*
- * The icon of a topology node: a globe for the Internet, a router for this
- * device, a small network for an interface and a screen for a client.
+ * The network path as one chain of stops. The DOM is built once and then
+ * updated in place: the packet dots are CSS animations, so rebuilding the
+ * strip on every poll would restart them from the beginning of the track and
+ * the path would visibly stutter every two seconds.
  */
-function topologyIcon(kind, x, y) {
-	const group = svgElement('g', { 'class': 'bbr-topology-icon' });
-	const box = svgElement('rect', {
-		'class': 'bbr-topology-icon-box',
-		x, y, width: 36, height: 36, rx: 9
+function buildPathStrip(model) {
+	const parts = [];
+	const links = [];
+	const nodes = [];
+
+	model.nodes.forEach((node, index) => {
+		const previous = model.nodes[index - 1];
+
+		if (previous) {
+			const edge = model.edges.find(entry => entry.from === previous.id && entry.to === node.id);
+			const built = buildPathLink(edge);
+
+			links.push(built.ref);
+			parts.push(built.element);
+		}
+
+		const built = buildPathNode(node);
+
+		nodes.push(built.ref);
+		parts.push(built.element);
 	});
 
-	group.appendChild(box);
+	const root = E('div', { 'class': 'bbr-path' }, parts);
 
-	const cx = x + 18;
-	const cy = y + 18;
-
-	if (kind === 'internet') {
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-glyph', cx, cy, r: 9 }));
-		group.appendChild(svgElement('path', { 'class': 'bbr-topology-glyph', d: `M ${cx - 9} ${cy} h 18` }));
-		group.appendChild(svgElement('path', { 'class': 'bbr-topology-glyph', d: `M ${cx} ${cy - 9} v 18` }));
-		group.appendChild(svgElement('ellipse', { 'class': 'bbr-topology-glyph', cx, cy, rx: 4, ry: 9 }));
-	}
-	else if (kind === 'device') {
-		group.appendChild(svgElement('rect', { 'class': 'bbr-topology-glyph', x: cx - 10, y: cy - 4, width: 20, height: 11, rx: 3 }));
-		group.appendChild(svgElement('path', { 'class': 'bbr-topology-glyph', d: `M ${cx - 6} ${cy - 4} v -5 M ${cx + 6} ${cy - 4} v -5` }));
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-dot', cx: cx - 4, cy: cy + 2, r: 1.6 }));
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-dot', cx: cx + 4, cy: cy + 2, r: 1.6 }));
-	}
-	else if (kind === 'network') {
-		group.appendChild(svgElement('path', {
-			'class': 'bbr-topology-glyph',
-			d: `M ${cx - 9} ${cy + 6} L ${cx} ${cy - 3} L ${cx + 9} ${cy + 6}`
-		}));
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-dot', cx: cx - 9, cy: cy + 6, r: 3 }));
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-dot', cx, cy: cy - 3, r: 3 }));
-		group.appendChild(svgElement('circle', { 'class': 'bbr-topology-dot', cx: cx + 9, cy: cy + 6, r: 3 }));
-	}
-	else {
-		group.appendChild(svgElement('rect', { 'class': 'bbr-topology-glyph', x: cx - 10, y: cy - 8, width: 20, height: 13, rx: 2 }));
-		group.appendChild(svgElement('path', { 'class': 'bbr-topology-glyph', d: `M ${cx} ${cy + 5} v 4 M ${cx - 5} ${cy + 9} h 10` }));
-	}
-
-	return group;
+	return { root, links, nodes, signature: pathSignature(model) };
 }
 
-/*
- * The network path: the Internet, this device, the LAN interfaces and the
- * clients below their interface. The layout comes from the model, the view
- * only draws it.
- */
-function buildTopology(model) {
-	const svg = svgElement('svg', {
-		'class': 'bbr-topology',
-		viewBox: `0 0 ${model.width} ${model.height}`,
-		preserveAspectRatio: 'xMinYMin meet',
-		role: 'img',
-		'aria-label': _('Network path')
+function buildPathLink(edge) {
+	const packet = direction => E('i', { 'class': `bbr-packet bbr-packet-${direction}` });
+
+	const ref = {
+		element: null,
+		from: edge ? edge.from : null,
+		to: edge ? edge.to : null,
+		packetDown: packet('down'),
+		packetUp: packet('up'),
+		rateDown: E('span', { 'class': 'bbr-path-rate bbr-path-rate-down' }),
+		rateUp: E('span', { 'class': 'bbr-path-rate bbr-path-rate-up' }),
+		arrow: E('span', { 'class': 'bbr-path-arrow' }, '→'),
+		phases: { down: null, up: null }
+	};
+
+	ref.element = E('div', { 'class': 'bbr-path-link', 'aria-hidden': 'true' }, [
+		E('span', { 'class': 'bbr-path-track' }, [ ref.packetDown, ref.packetUp ]),
+		ref.rateDown,
+		ref.rateUp,
+		ref.arrow
+	]);
+
+	updatePathLink(ref, (edge && edge.rates) || []);
+
+	return { element: ref.element, ref };
+}
+
+function updatePathLink(ref, rates) {
+	const byDirection = {};
+	const now = Date.now();
+
+	(rates || []).forEach(rate => {
+		byDirection[rate.direction] = rate;
 	});
 
-	const nodes = new Map(model.nodes.map(node => [ node.id, node ]));
+	const apply = (direction, rateEl, packet) => {
+		const rate = byDirection[direction];
 
-	const defs = svgElement('defs', {});
-	const marker = svgElement('marker', {
-		id: 'bbr-topology-arrow',
-		viewBox: '0 0 8 8',
-		refX: 7,
-		refY: 4,
-		markerWidth: 6,
-		markerHeight: 6,
-		orient: 'auto-start-reverse'
-	});
+		rateEl.hidden = !rate;
 
-	marker.appendChild(svgElement('path', { 'class': 'bbr-topology-arrow-head', d: 'M 0 0 L 8 4 L 0 8 z' }));
-	defs.appendChild(marker);
-	svg.appendChild(defs);
+		if (rate)
+			rateEl.textContent = `${rate.arrow} ${rate.text}`;
 
-	for (const edge of model.edges) {
-		const from = nodes.get(edge.from);
-		const to = nodes.get(edge.to);
+		if (rate && rate.rate > 0) {
+			const duration = packetDuration(rate.rate);
+			let phase = ref.phases[direction];
 
-		if (!from || !to)
-			continue;
+			packet.hidden = false;
 
-		const x1 = from.x + from.width;
-		const y1 = from.y + from.height / 2;
-		const x2 = to.x;
-		const y2 = to.y + to.height / 2;
-		const middle = (x1 + x2) / 2;
+			if (phase && now - phase.at > 30000)
+				phase = ref.phases[direction] = null;
 
-		svg.appendChild(svgElement('path', {
-			'class': 'bbr-topology-edge',
-			d: `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`,
-			'marker-end': 'url(#bbr-topology-arrow)'
-		}));
-
-			const rates = edge.rates || [];
-
-			if (rates.length) {
-				const center = (y1 + y2) / 2;
-				const left = middle - CHIP_WIDTH / 2;
-
-				svg.appendChild(svgElement('rect', {
-					'class': 'bbr-topology-chip',
-					x: left,
-					y: center - CHIP_HEIGHT / 2,
-					width: CHIP_WIDTH,
-					height: CHIP_HEIGHT,
-					rx: 8
-				}));
-
-				rates.forEach((rate, index) => {
-					svg.appendChild(rateRow(rate, left + 9, center - 4 + index * 15));
-				});
+			/* Preserve the animation's phase across rate updates. A changed
+			 * duration changes speed, not position: its negative delay is the
+			 * elapsed fraction of the previous cycle at the new duration. */
+			if (!phase) {
+				phase = ref.phases[direction] = { duration: Number(duration), at: now };
+				packet.style.animationDuration = `${duration}s`;
+				packet.style.animationDelay = `-${((now / 1000) % Number(duration)).toFixed(2)}s`;
 			}
+			else if (phase.duration !== Number(duration)) {
+				const elapsed = (now - phase.at) / 1000;
+				const fraction = (elapsed % phase.duration) / phase.duration;
+				const newElapsed = fraction * Number(duration);
+
+				phase.duration = Number(duration);
+				phase.at = now - newElapsed * 1000;
+				packet.style.animationDuration = `${duration}s`;
+				packet.style.animationDelay = `-${((now / 1000) % Number(duration)).toFixed(2)}s`;
+			}
+		}
+		else {
+			packet.hidden = true;
+			ref.phases[direction] = null;
+		}
+	};
+
+	apply('down', ref.rateDown, ref.packetDown);
+	apply('up', ref.rateUp, ref.packetUp);
+
+	ref.arrow.hidden = (rates || []).length > 0;
+	ref.element.classList.toggle('bbr-path-link-quiet', !(rates || []).length);
+}
+
+function buildPathNode(node) {
+	const body = E('div', { 'class': 'bbr-path-body' });
+	const content = [
+		E('span', { 'class': 'bbr-path-icon' }, icon(PATH_ICONS[node.kind] || 'grid')),
+		body
+	];
+	const className = `bbr-path-node bbr-path-node-${node.kind}`;
+	const element = node.href
+		? E('a', { 'class': `${className} bbr-path-linkable`, href: L.url(node.href) }, content)
+		: E('div', { 'class': className }, content);
+
+	const ref = { element, body, signature: null };
+
+	updatePathNode(ref, node);
+
+	return { element, ref };
+}
+
+function updatePathNode(ref, node) {
+	const signature = [ node.title, node.subtitle || '', ...(node.lines || []) ].join('\u0000');
+
+	if (ref.signature === signature)
+		return;
+
+	ref.signature = signature;
+
+	const parts = [ E('span', { 'class': 'bbr-path-title' }, node.title) ];
+
+	if (node.subtitle)
+		parts.push(E('span', { 'class': 'bbr-path-sub' }, node.subtitle));
+
+	(node.lines || []).forEach(line => parts.push(E('span', { 'class': 'bbr-path-line' }, line)));
+	ref.body.replaceChildren(...parts);
+}
+
+function updatePathStrip(instance, model) {
+	const refs = instance.__refs;
+
+	if (!refs || !refs.topology)
+		return;
+
+	const topology = panels.buildTopology(model);
+	const cache = refs.topology.cache;
+	const signature = pathSignature(topology);
+
+	if (!cache || cache.signature !== signature) {
+		refs.topology.cache = buildPathStrip(topology);
+		refs.topology.host.replaceChildren(refs.topology.cache.root);
+		return;
 	}
 
-	for (const node of model.nodes) {
-		const group = svgElement('g', { 'class': `bbr-topology-node bbr-topology-${node.kind}` });
+	topology.nodes.forEach((node, index) => {
+		const ref = cache.nodes[index];
 
-		group.appendChild(svgElement('rect', {
-			'class': 'bbr-topology-box',
-			x: node.x,
-			y: node.y,
-			width: node.width,
-			height: node.height,
-			rx: 12
-		}));
+		if (ref)
+			updatePathNode(ref, node);
+	});
 
-		group.appendChild(topologyIcon(node.kind, node.x + 14, node.y + 14));
+	cache.links.forEach(ref => {
+		const edge = topology.edges.find(entry => entry.from === ref.from && entry.to === ref.to);
 
-		const title = svgElement('text', { 'class': 'bbr-topology-title', x: node.x + 62, y: node.y + 34 });
-
-		title.textContent = node.title;
-		group.appendChild(title);
-
-		let line = 0;
-
-		if (node.subtitle) {
-			const subtitle = svgElement('text', { 'class': 'bbr-topology-subtitle', x: node.x + 62, y: node.y + 52 });
-
-			subtitle.textContent = node.subtitle;
-			group.appendChild(subtitle);
-		}
-
-		for (const text of node.lines) {
-			const element = svgElement('text', {
-				'class': 'bbr-topology-line',
-				x: node.x + 62,
-				y: node.y + 74 + line * 16
-			});
-
-			element.textContent = text;
-			group.appendChild(element);
-			line++;
-		}
-
-		for (const rate of node.rates || [])
-			group.appendChild(rateRow(rate, node.x + 62, node.y + 74 + line++ * 16));
-
-		svg.appendChild(group);
-	}
-
-	/* A narrow screen gets the same path as a vertical list: the diagram
-	 * keeps its labels readable instead of hiding half of them offscreen. */
-	const list = E('ol', { 'class': 'bbr-topology-list' }, model.nodes.map(node =>
-		E('li', { 'class': `bbr-topology-item bbr-topology-item-${node.kind}` }, [
-			E('div', { 'class': 'bbr-topology-item-head' }, [
-				E('span', { 'class': 'bbr-topology-item-title' }, node.title),
-				node.subtitle ? E('span', { 'class': 'bbr-topology-item-subtitle' }, node.subtitle) : null
-			]),
-			...node.lines.map(line => E('div', { 'class': 'bbr-topology-item-line' }, line)),
-			...(node.rates || []).map(rate => E('div', { 'class': `bbr-topology-item-rate bbr-topology-item-rate-${rate.direction}` }, `${rate.arrow} ${rate.text}`))
-		])
-	));
-
-	return E('div', { 'class': 'bbr-topology-scroll' }, [ svg, list ]);
+		updatePathLink(ref, edge ? edge.rates : []);
+	});
 }
 
 /*
@@ -378,6 +445,9 @@ function buildPortCell(port, max) {
 		? Math.min(100, Math.max(0, rate * 100 / max)).toFixed(1)
 		: 0;
 
+	const busy = (Number.isFinite(port.rxRate) && port.rxRate > 0) ||
+		(Number.isFinite(port.txRate) && port.txRate > 0);
+
 	const direction = (key, tone) => E('span', { 'class': `bbr-port-bar bbr-port-bar-${tone}` }, [
 		E('span', { 'class': 'bbr-port-bar-rail', 'aria-hidden': 'true' },
 			E('span', { style: `width:${share(key === 'down' ? port.rxRate : port.txRate)}%` })),
@@ -388,8 +458,11 @@ function buildPortCell(port, max) {
 	return E('div', { 'class': `bbr-port${port.up ? '' : ' bbr-port-off'}` }, [
 		E('div', { 'class': 'bbr-port-head' }, [
 			E('span', { 'class': `bbr-port-dot${port.up ? ' bbr-port-dot-up' : ''}`, 'aria-hidden': 'true' }),
-			E('span', { 'class': 'bbr-port-name' }, port.name)
-		]),
+			E('span', { 'class': 'bbr-port-name' }, port.name),
+			port.up
+				? E('span', { 'class': `bbr-port-activity${busy ? ' bbr-port-activity-on' : ''}`, 'aria-hidden': 'true' })
+				: null
+		].filter(entry => entry != null)),
 		E('div', { 'class': 'bbr-port-speed' },
 			port.up ? (panels.formatLinkSpeed(port.speed) || '—') : _('Not connected')),
 		port.up ? direction('down', 'down') : null,
@@ -430,147 +503,436 @@ function localAddress(interfaces) {
 }
 
 /*
+ * The telemetry tiles: the live facts an operator checks first, one card
+ * each, with a small graph that belongs to the reading.
+ */
+function buildTile(key, name, label, value, sub, visual, tone) {
+	return E('article', { 'class': `bbr-tile bbr-tile-${key}${tone ? ` bbr-tile-${tone}` : ''}` }, [
+		E('div', { 'class': 'bbr-tile-head' }, [
+			icon(name),
+			E('span', { 'class': 'bbr-tile-label' }, label)
+		]),
+		E('span', { 'class': 'bbr-tile-value' }, value),
+		sub ? E('span', { 'class': 'bbr-tile-sub' }, sub) : null,
+		visual || null
+	].filter(entry => entry != null));
+}
+
+/* The throughput trend of the WAN tile: the recent samples, scaled down. */
+function buildTileSpark(values, tone) {
+	if (!Array.isArray(values) || values.length < 2)
+		return E('div', { 'class': 'bbr-tile-spark bbr-tile-spark-empty', 'aria-hidden': 'true' });
+
+	const max = Math.max(1, ...values);
+	const points = values.map((value, index) =>
+		`${(index / (values.length - 1) * 100).toFixed(1)},${(27 - Math.min(27, Math.max(0, value) / max * 26)).toFixed(1)}`).join(' ');
+
+	return E('div', { 'class': `bbr-tile-spark bbr-tile-spark-${tone}`, 'aria-hidden': 'true' },
+		svgElement('svg', { viewBox: '0 0 100 28', preserveAspectRatio: 'none' },
+			svgElement('polyline', { points })));
+}
+
+/* A fill bar for a percentage: CPU, memory, the board temperature. */
+function buildTileMeter(percent, tone) {
+	return E('div', { 'class': `bbr-tile-meter bbr-tile-meter-${tone}`, 'aria-hidden': 'true' },
+		E('span', { style: `width:${Math.min(100, Math.max(0, percent == null ? 0 : percent)).toFixed(1)}%` }));
+}
+
+/*
  * The client count: how many of the known local hosts are online right now.
- * The whole line links to the clients page; the page itself carries the
- * roster, so the panel only counts.
+ * The whole tile links to the clients page; the page itself carries the
+ * roster, so the tile only counts.
  */
 function buildClientSummary(rows) {
 	const counts = panels.clientCounts(rows);
+	const share = counts.known > 0 ? counts.online * 100 / counts.known : 0;
 
-	return E('a', { 'class': 'bbr-clients-summary', href: L.url('admin/bbr/clients') }, [
-		E('span', { 'class': 'bbr-clients-online' }, String(counts.online)),
-		E('span', { 'class': 'bbr-clients-known' }, `/ ${counts.known}`),
-		E('span', { 'class': 'bbr-clients-caption' }, _('online / known')),
-		E('span', { 'class': 'bbr-clients-action' }, _('View clients'))
+	return E('a', { 'class': 'bbr-tile bbr-tile-clients bbr-tile-link', href: L.url('admin/bbr/clients') }, [
+		E('div', { 'class': 'bbr-tile-head' }, [
+			icon('users'),
+			E('span', { 'class': 'bbr-tile-label' }, _('Clients'))
+		]),
+		E('span', { 'class': 'bbr-tile-value' }, `${counts.online} / ${counts.known}`),
+		E('span', { 'class': 'bbr-tile-sub' }, _('online')),
+		buildTileMeter(share, 'info')
 	]);
 }
 
-/*
- * The status strip: the six facts an operator checks first. Only a condition
- * that needs attention takes a warning tone (no WAN link, a hot CPU or a hot
- * SoC), so the strip stays quiet while everything is healthy.
- */
 function buildStatusStrip(model) {
 	const uplink = panels.uplinkSummary(model);
-	const rate = value => panels.formatRate(value) || '—';
-	const device = model.identity ? (model.identity.hostname || model.identity.model) : _('This device');
 	const hot = model.temperature != null && model.temperature.celsius >= 75;
+	const cpu = model.cpuPercent;
 
-	const items = [
-		{ key: 'device', label: device, value: model.uptime ? `${_('up')} ${model.uptime}` : '—', tone: null },
-		{ key: 'wan', label: _('WAN link'), value: uplink.speed ? panels.formatLinkSpeed(uplink.speed) : _('Not connected'), tone: uplink.speed ? null : 'warn' },
-		{ key: 'throughput', label: _('Throughput'), value: `${rate(uplink.down)} ↓ · ${rate(uplink.up)} ↑`, tone: null },
-		{ key: 'sessions', label: _('Connections'), value: model.offload ? String(model.offload.total) : '—', tone: null },
-		{ key: 'cpu', label: _('CPU'), value: model.cpuPercent == null ? '—' : `${model.cpuPercent.toFixed(1)}%`, tone: model.cpuPercent != null && model.cpuPercent >= 90 ? 'warn' : null },
-		{ key: 'temp', label: _('Temperature'), value: model.temperature ? `${model.temperature.celsius.toFixed(1)} °C` : '—', tone: hot ? 'warn' : null }
-	];
+	const memory = model.memory;
+	const memoryUsed = memory && Number.isFinite(memory.total) && memory.total > 0 && Number.isFinite(memory.available)
+		? Math.min(100, Math.max(0, (memory.total - memory.available) * 100 / memory.total))
+		: null;
+	const offloaded = model.offload ? model.offload.hardware + model.offload.software : null;
+	const offload = panels.buildOffloadModel(model.offload);
+	const recent = panels.trafficSeries(model.traffic).samples.slice(-48).map(sample => sample.down);
 
-	return E('div', { 'class': 'bbr-strip' }, items.map(item =>
-		E('div', { 'class': `bbr-strip-item${item.tone ? ` bbr-strip-${item.tone}` : ''}` }, [
-			E('span', { 'class': 'bbr-strip-label' }, item.label),
-			E('span', { 'class': 'bbr-strip-value' }, item.value)
-		])));
+	const offloadVisual = offload && offload.total > 0
+		? E('div', { 'class': 'bbr-tile-meter bbr-tile-offload', 'aria-hidden': 'true' }, [
+			E('span', { 'class': 'bbr-seg bbr-seg-hardware', style: `width:${(offload.hardware * 100 / offload.total).toFixed(1)}%` }),
+			E('span', { 'class': 'bbr-seg bbr-seg-software', style: `width:${(offload.software * 100 / offload.total).toFixed(1)}%` }),
+			E('span', { 'class': 'bbr-seg bbr-seg-plain', style: `width:${(offload.plain * 100 / offload.total).toFixed(1)}%` })
+		])
+		: null;
+
+	return E('section', { 'class': 'bbr-tiles' }, [
+		buildTile('wan', 'link', _('WAN link'),
+			uplink.speed ? panels.formatLinkSpeed(uplink.speed) : _('Not connected'),
+			uplink.name || null,
+			buildTileSpark(recent, 'ok'),
+			uplink.speed ? null : 'warn'),
+		buildClientSummary(model.clients),
+		buildTile('sessions', 'activity', _('Connections'),
+			model.offload ? String(model.offload.total) : '—',
+			offloaded != null ? `${offloaded} ${_('offloaded')}` : null,
+			offloadVisual,
+			null),
+		buildTile('cpu', 'cpu', _('CPU'),
+			cpu == null ? '—' : `${cpu.toFixed(1)}%`,
+			model.load ? `${_('Load')} ${model.load.map(value => value.toFixed(2)).join(' ')}` : null,
+			buildTileMeter(cpu, 'warn'),
+			cpu != null && cpu >= 90 ? 'warn' : null),
+		buildTile('memory', 'memory', _('Memory'),
+			memoryUsed == null ? '—' : `${memoryUsed.toFixed(1)}% ${_('used')}`,
+			memory && memoryUsed != null ? `${panels.formatBytes(memory.available * 1024)} ${_('available')}` : null,
+			buildTileMeter(memoryUsed, 'info'),
+			memoryUsed != null && memoryUsed >= 90 ? 'warn' : null),
+		buildTile('temp', 'thermo', _('Temperature'),
+			model.temperature ? `${model.temperature.celsius.toFixed(1)} °C` : '—',
+			model.temperature && model.temperature.type ? model.temperature.type : null,
+			buildTileMeter(model.temperature ? model.temperature.celsius : null, hot ? 'err' : 'amber'),
+			hot ? 'warn' : null)
+	]);
 }
 
+/* --- The throughput instrument ------------------------------------------ */
+
 /*
- * The throughput chart: the uplink rates over the samples the page keeps.
- * The vertical scale is the largest rate in the window and the same value is
- * printed above the chart, so the curve can never imply more than it shows.
+ * The WAN throughput is the page's focal instrument. The panel keeps one DOM
+ * tree for its whole life and only its numbers and paths move: the 2 second
+ * poll would otherwise tear the chart down under the pointer and a hovered
+ * reading would blink away twice a second.
+ *
+ * The time axis is always the last five minutes, so the curve fills in from
+ * the left while the history accumulates. The vertical axis is a round number
+ * at or above the window peak, and the same number is printed beside the grid,
+ * so the curve can never imply more than it shows.
  */
-function buildTrafficChart(series) {
-	const width = 640;
-	const height = 160;
-	const samples = series.samples;
-	const rate = value => panels.formatRate(value) || '0';
+const TRAFFIC_WINDOW = 5 * 60 * 1000;
+const CHART_W = 1000;
+const CHART_H = 100;
 
-	if (samples.length < 2)
-		return E('div', { 'class': 'bbr-chart' }, [
-			E('div', { 'class': 'bbr-chart-plot bbr-chart-empty' }, _('collecting data…'))
-		]);
+/* "400" for 400, "4.5" for 4.5: an axis label, not a measurement. */
+function axisNumber(value) {
+	return String(Number(value.toFixed(1)));
+}
 
-	const max = series.max > 0 ? series.max : 1;
-	const span = series.spanMs > 0 ? series.spanMs : 1;
-	const x = at => ((at - samples[0].at) / span) * width;
-	const y = value => height - (Math.min(max, Math.max(0, value)) / max) * height;
-	const line = key => samples.map(sample => `${x(sample.at).toFixed(1)},${y(sample[key]).toFixed(1)}`).join(' ');
+function buildTrafficReading(tone) {
+	const number = E('span', { 'class': 'bbr-traffic-number' }, '—');
+	const meta = E('span', { 'class': 'bbr-traffic-meta' });
+
+	return {
+		number,
+		meta,
+		element: E('div', { 'class': `bbr-traffic-reading bbr-traffic-${tone}` }, [
+			E('span', { 'class': 'bbr-traffic-value' }, [
+				E('span', { 'class': 'bbr-traffic-arrow', 'aria-hidden': 'true' }, tone === 'down' ? '↓' : '↑'),
+				number
+			]),
+			meta
+		])
+	};
+}
+
+/* The chart skeleton: grid, minute ticks, the two traces, the hover cursor
+ * and the end markers. updateTrafficPanel() fills it in on every poll. */
+function buildTrafficShell() {
+	const area = svgElement('polygon', { 'class': 'bbr-chart-area', points: '' });
+	const lineDown = svgElement('polyline', { 'class': 'bbr-chart-line bbr-chart-line-down', points: '' });
+	const lineUp = svgElement('polyline', { 'class': 'bbr-chart-line bbr-chart-line-up', points: '' });
 
 	const svg = svgElement('svg', {
 		'class': 'bbr-chart-svg',
-		viewBox: `0 0 ${width} ${height}`,
+		viewBox: `0 0 ${CHART_W} ${CHART_H}`,
 		preserveAspectRatio: 'none',
 		role: 'img',
 		'aria-label': _('WAN throughput over the last five minutes')
-	}, [
-		svgElement('polygon', {
-			'class': 'bbr-chart-area',
-			points: `${line('down')} ${width},${height} 0,${height}`
-		}),
-		svgElement('polyline', { 'class': 'bbr-chart-line bbr-chart-line-down', points: line('down') }),
-		svgElement('polyline', { 'class': 'bbr-chart-line bbr-chart-line-up', points: line('up') })
+	}, [ area, lineDown, lineUp ]);
+
+	const cursor = E('div', { 'class': 'bbr-chart-cursor', 'aria-hidden': 'true' });
+	const tipTime = E('span', { 'class': 'bbr-chart-tip-time' });
+	const tipDown = E('span', { 'class': 'bbr-chart-tip-down' });
+	const tipUp = E('span', { 'class': 'bbr-chart-tip-up' });
+	const tip = E('div', { 'class': 'bbr-chart-tip', 'aria-hidden': 'true' }, [ tipTime, tipDown, tipUp ]);
+	const empty = E('div', { 'class': 'bbr-chart-empty-label' }, _('collecting data…'));
+	const endDown = E('span', { 'class': 'bbr-chart-end bbr-chart-end-down', 'aria-hidden': 'true' });
+	const endUp = E('span', { 'class': 'bbr-chart-end bbr-chart-end-up', 'aria-hidden': 'true' });
+
+	const plot = E('div', { 'class': 'bbr-chart-plot' }, [
+		E('div', { 'class': 'bbr-chart-grid', 'aria-hidden': 'true' }, [ E('i'), E('i'), E('i'), E('i'), E('i') ]),
+		E('div', { 'class': 'bbr-chart-xticks', 'aria-hidden': 'true' }, [ E('i'), E('i'), E('i'), E('i'), E('i'), E('i') ]),
+		svg,
+		endDown,
+		endUp,
+		cursor,
+		tip,
+		empty
 	]);
 
-	return E('div', { 'class': 'bbr-chart' }, [
-		E('div', { 'class': 'bbr-chart-plot' }, [
-			E('div', { 'class': 'bbr-chart-grid', 'aria-hidden': 'true' }, [
-				E('i'), E('i'), E('i')
-			]),
-			svg
-		]),
-		E('div', { 'class': 'bbr-chart-scale', 'aria-hidden': 'true' }, [
-			E('span', {}, rate(max)),
-			E('span', {}, rate(max / 2)),
-			E('span', {}, '0')
-		])
-	]);
-}
+	const down = buildTrafficReading('down');
+	const up = buildTrafficReading('up');
+	const scaleLabels = [ E('span'), E('span'), E('span'), E('span'), E('span') ];
+	const scaleName = E('span', { 'class': 'bbr-traffic-scale' });
+	const footLeft = E('span', {}, _('5 minutes ago'));
 
-function buildTrafficPanel(model) {
-	const uplink = panels.uplinkSummary(model);
-	const series = panels.trafficSeries(model.traffic);
-	const rate = value => panels.formatRate(value) || '—';
-
-	return E('div', { 'class': 'bbr-traffic' }, [
-		E('div', { 'class': 'bbr-traffic-head' }, [
-			E('div', { 'class': 'bbr-traffic-values' }, [
-				E('span', { 'class': 'bbr-traffic-value bbr-traffic-down' }, [
-					E('span', { 'class': 'bbr-traffic-arrow', 'aria-hidden': 'true' }, '↓'),
-					rate(uplink.down)
+	const chart = {
+		root: E('div', { 'class': 'bbr-traffic' }, [
+			E('header', { 'class': 'bbr-card-head' }, [
+				E('h2', { 'class': 'bbr-card-title' }, [
+					icon('chart'),
+					E('span', {}, _('WAN throughput'))
 				]),
-				E('span', { 'class': 'bbr-traffic-value bbr-traffic-up' }, [
-					E('span', { 'class': 'bbr-traffic-arrow', 'aria-hidden': 'true' }, '↑'),
-					rate(uplink.up)
+				E('div', { 'class': 'bbr-legend' }, [
+					E('span', { 'class': 'bbr-legend-item bbr-legend-down' }, [
+						E('i', { 'aria-hidden': 'true' }),
+						E('span', {}, _('Download'))
+					]),
+					E('span', { 'class': 'bbr-legend-item bbr-legend-up' }, [
+						E('i', { 'aria-hidden': 'true' }),
+						E('span', {}, _('Upload'))
+					])
 				])
 			]),
-			series.max > 0
-				? E('span', { 'class': 'bbr-traffic-scale' }, `${_('peak')} ${rate(series.max)}`)
-				: null
-		].filter(entry => entry != null)),
-		buildTrafficChart(series),
-		E('div', { 'class': 'bbr-traffic-foot' }, [
-			E('span', {}, _('5 minutes ago')),
-			E('span', {}, _('now'))
-		])
-	]);
+			E('div', { 'class': 'bbr-traffic-head' }, [
+				E('div', { 'class': 'bbr-traffic-values' }, [ down.element, up.element ]),
+				scaleName
+			]),
+			E('div', { 'class': 'bbr-chart' }, [
+				plot,
+				E('div', { 'class': 'bbr-chart-scale', 'aria-hidden': 'true' }, scaleLabels)
+			]),
+			E('div', { 'class': 'bbr-traffic-foot' }, [
+				footLeft,
+				E('span', {}, _('now'))
+			])
+		]),
+		down, up,
+		plot, svg,
+		area, lineDown, lineUp,
+		cursor, tip,
+		tipTime, tipDown, tipUp,
+		empty,
+		endDown, endUp,
+		scaleLabels,
+		scaleName,
+		footLeft,
+		hover: null,
+		view: null
+	};
+
+	cursor.hidden = true;
+	tip.hidden = true;
+	chart.endDown.hidden = true;
+	chart.endUp.hidden = true;
+	empty.hidden = true;
+
+	plot.addEventListener('pointermove', event => {
+		const rect = plot.getBoundingClientRect();
+
+		if (!rect || !rect.width)
+			return;
+
+		chart.hover = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+		renderTrafficHover(chart);
+	});
+
+	plot.addEventListener('pointerleave', () => {
+		chart.hover = null;
+		renderTrafficHover(chart);
+	});
+
+	return chart;
 }
 
-/* The health panel: CPU with its five minute sparkline, and the memory meter. */
-function buildHealthPanel(model) {
-	const blocks = [];
-	const cpuPercent = model.cpuPercent;
-	const load = model.load;
-	const temperature = model.temperature;
+/* The crosshair: the nearest sample to the pointer, its time and both rates. */
+function renderTrafficHover(chart) {
+	const view = chart.view;
+	const idle = chart.hover == null || !view || view.points.length < 2;
 
-	blocks.push(E('div', { 'class': 'bbr-system-block' }, [
-		E('h3', {}, _('CPU')),
-		E('div', { 'class': 'bbr-system-value' }, cpuPercent == null ? '—' : `${cpuPercent.toFixed(1)}%`),
-		E('div', { 'class': 'bbr-system-line' }, load
-			? `${_('Load average')}: ${load.map(item => item.toFixed(2)).join(' · ')}`
-			: _('Unavailable')),
-		temperature != null
-			? E('div', { 'class': 'bbr-system-line' }, `${_('Temperature')}: ${temperature.celsius.toFixed(1)} °C`)
-			: null,
-		buildSparkline(model.history)
-	]));
+	chart.cursor.hidden = idle;
+	chart.tip.hidden = idle;
+
+	if (idle)
+		return;
+
+	const at = view.t0 + chart.hover * view.span;
+	let best = view.points[0];
+
+	for (const sample of view.points) {
+		if (Math.abs(sample.at - at) < Math.abs(best.at - at))
+			best = sample;
+	}
+
+	const percent = xPercent(chart, best.at);
+
+	chart.cursor.style.left = `${percent}%`;
+	chart.tipTime.textContent = panels.formatClock(new Date(best.at)) || '—';
+	chart.tipDown.textContent = `↓ ${panels.formatRate(best.down) || '0'}`;
+	chart.tipUp.textContent = `↑ ${panels.formatRate(best.up) || '0'}`;
+	chart.tip.style.left = `${Math.min(82, Math.max(18, percent))}%`;
+}
+
+function xPercent(chart, at) {
+	return ((at - chart.view.t0) / chart.view.span) * 100;
+}
+
+function updateTrafficPanel(instance, model) {
+	const refs = instance.__refs;
+
+	if (!refs || !refs.traffic)
+		return;
+
+	if (!refs.traffic.chart) {
+		refs.traffic.chart = buildTrafficShell();
+		refs.traffic.host.replaceChildren(refs.traffic.chart.root);
+	}
+
+	const chart = refs.traffic.chart;
+	const uplink = panels.uplinkSummary(model);
+	const series = panels.trafficSeries(model.traffic);
+
+	/* The window grows with the history: a fresh page shows its first minute
+	 * full width instead of squeezing the last few samples against the right
+	 * edge, and after five minutes the axis is the full window. */
+	const t1 = series.samples.length ? series.samples[series.samples.length - 1].at : Date.now();
+	const age = series.samples.length ? t1 - series.samples[0].at : 0;
+	const span = Math.min(TRAFFIC_WINDOW, Math.max(60 * 1000, age));
+	const t0 = t1 - span;
+	const points = series.samples.filter(sample => sample.at >= t0);
+
+	let peakDown = 0;
+	let peakUp = 0;
+	let sumDown = 0;
+	let sumUp = 0;
+
+	for (const sample of points) {
+		peakDown = Math.max(peakDown, sample.down);
+		peakUp = Math.max(peakUp, sample.up);
+		sumDown += sample.down;
+		sumUp += sample.up;
+	}
+
+	const count = points.length;
+	const yMax = panels.niceCeil(Math.max(peakDown, peakUp));
+	const started = count >= 2;
+
+	chart.view = { t0, span, points };
+
+	/* The head: the live reading and, under it, the window's peak and mean. */
+	const rate = value => panels.formatRate(value) || '—';
+
+	chart.down.number.textContent = rate(uplink.down);
+	chart.up.number.textContent = rate(uplink.up);
+	chart.down.meta.textContent = started
+		? `${_('peak')} ${rate(peakDown)} · ${_('avg')} ${rate(sumDown / count)}`
+		: '';
+	chart.up.meta.textContent = started
+		? `${_('peak')} ${rate(peakUp)} · ${_('avg')} ${rate(sumUp / count)}`
+		: '';
+	chart.scaleName.textContent = uplink.name || '';
+	chart.footLeft.textContent = span >= TRAFFIC_WINDOW - 1000
+		? _('5 minutes ago')
+		: _('%d min ago').replace('%d', String(Math.max(1, Math.round(span / 60000))));
+
+	/* The axis: zero to the round maximum, labels on the grid lines, all in
+	 * the unit of the top label so the scale never mixes kB and MB. */
+	const top = panels.rateValue(yMax);
+	const divisor = Math.pow(1000, top.unitIndex);
+	const axisLabel = value => top.unitIndex === 0
+		? String(Math.round(value))
+		: axisNumber(value);
+
+	chart.scaleLabels.forEach((label, index) => {
+		const value = (yMax / 4) * (4 - index);
+
+		label.textContent = index === 0
+			? `${axisLabel(value / divisor)} ${top.unit}`
+			: axisLabel(value / divisor);
+	});
+
+	/* The traces. A sample that is not yet in the window is dropped; a point
+	 * outside the axis is clamped to the top. */
+	const x = at => ((at - t0) / span) * CHART_W;
+	const y = value => CHART_H - (Math.min(yMax, Math.max(0, value)) / yMax) * CHART_H;
+	const line = key => points.map(sample => `${x(sample.at).toFixed(1)},${y(sample[key]).toFixed(1)}`).join(' ');
+
+	if (started) {
+		const firstX = x(points[0].at).toFixed(1);
+		const lastX = x(points[points.length - 1].at).toFixed(1);
+
+		chart.lineDown.setAttribute('points', line('down'));
+		chart.lineUp.setAttribute('points', line('up'));
+		chart.area.setAttribute('points', `${line('down')} ${lastX},${CHART_H} ${firstX},${CHART_H}`);
+
+		const last = points[points.length - 1];
+
+		chart.endDown.hidden = false;
+		chart.endUp.hidden = false;
+		chart.endDown.style.left = `${xPercent(chart, last.at)}%`;
+		chart.endDown.style.top = `${(y(last.down) / CHART_H) * 100}%`;
+		chart.endUp.style.left = `${xPercent(chart, last.at)}%`;
+		chart.endUp.style.top = `${(y(last.up) / CHART_H) * 100}%`;
+	}
+	else {
+		chart.lineDown.setAttribute('points', '');
+		chart.lineUp.setAttribute('points', '');
+		chart.area.setAttribute('points', '');
+		chart.endDown.hidden = true;
+		chart.endUp.hidden = true;
+	}
+
+	chart.empty.hidden = started;
+
+	/* A pointer resting on the chart keeps its reading across updates. */
+	renderTrafficHover(chart);
+}
+
+/*
+ * The system column: the health readings, the storage and the flow offload as
+ * one dense list of instrument rows. Every row is a label, a value, a thin
+ * bar when the reading has a scale and a one line note.
+ */
+function systemRow(label, value, percent, note, tone, extra) {
+	const level = percent == null ? 'ok' : panels.usageLevel(percent);
+	const filled = percent == null ? null : Math.min(100, Math.max(0, percent));
+
+	return E('div', { 'class': 'bbr-sys-row' }, [
+		E('div', { 'class': 'bbr-sys-head' }, [
+			E('span', { 'class': 'bbr-sys-label' }, label),
+			E('span', { 'class': `bbr-sys-value${tone ? ' bbr-sys-warn' : ''}` }, value)
+		]),
+		filled == null ? null : E('div', { 'class': `bbr-bar bbr-bar-${level}` },
+			E('span', { style: `width:${filled.toFixed(1)}%` })),
+		note ? E('span', { 'class': 'bbr-sys-note' }, note) : null,
+		extra || null
+	].filter(entry => entry != null));
+}
+
+function buildSystemPanel(model) {
+	const rows = [];
+	const cpu = model.cpuPercent;
+	const load = model.load;
+
+	rows.push(systemRow(_('CPU'),
+		cpu == null ? '—' : `${cpu.toFixed(1)}%`,
+		cpu,
+		load ? `${_('Load')} ${load.map(value => value.toFixed(2)).join(' ')}` : _('Unavailable'),
+		cpu != null && cpu >= 90,
+		buildSparkline(model.history)));
 
 	const memory = model.memory;
 
@@ -580,108 +942,70 @@ function buildHealthPanel(model) {
 		const used = total != null && available != null ? Math.max(0, total - available) : null;
 		const percent = (total != null && available != null) ? Math.min(100, Math.max(0, (total - available) * 100 / total)) : null;
 
-		blocks.push(E('div', { 'class': 'bbr-system-block' }, [
-			E('h3', {}, _('Memory')),
-			E('div', { 'class': 'bbr-system-value' }, percent == null
-				? '—'
-				: [
-					E('span', {}, `${(100 - percent).toFixed(1)}%`),
-					E('span', { 'class': 'bbr-system-value-unit' }, ` ${_('available')}`)
+		rows.push(systemRow(_('Memory'),
+			percent == null ? '—' : `${(100 - percent).toFixed(1)}% ${_('available')}`,
+			percent,
+			available != null && total != null ? `${panels.formatBytes(used)} / ${panels.formatBytes(total)}` : _('Unavailable'),
+			percent != null && percent >= 90));
+	}
+
+	if (model.temperature) {
+		rows.push(systemRow(_('Temperature'),
+			`${model.temperature.celsius.toFixed(1)} °C`,
+			null,
+			model.temperature.type || null,
+			model.temperature.celsius >= 75));
+	}
+
+	for (const entry of model.storage) {
+		const known = entry.total != null && entry.total > 0 && entry.used != null;
+		const percent = known ? entry.used * 100 / entry.total : null;
+
+		rows.push(systemRow(entry.mount,
+			known ? `${Math.round(percent)}%` : '—',
+			percent,
+			known
+				? `${panels.formatBytes(entry.used * 1024)} / ${panels.formatBytes(entry.total * 1024)}`
+				: _('Unavailable'),
+			percent != null && percent >= 90));
+	}
+
+	const offload = panels.buildOffloadModel(model.offload);
+
+	if (offload) {
+		const percent = offload.ratio == null ? null : Math.round(offload.ratio * 100);
+		const share = value => offload.total > 0 ? Math.min(100, value * 100 / offload.total) : 0;
+
+		rows.push(E('div', { 'class': 'bbr-sys-row' }, [
+			E('div', { 'class': 'bbr-sys-head' }, [
+				E('span', { 'class': 'bbr-sys-label' }, _('Flow offload')),
+				E('span', { 'class': 'bbr-sys-value' }, percent == null ? '—' : `${percent}%`)
+			]),
+			E('div', { 'class': 'bbr-offload-bar', role: 'presentation' }, [
+				E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-hardware', style: `width:${share(offload.hardware).toFixed(1)}%` }),
+				E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-software', style: `width:${share(offload.software).toFixed(1)}%` }),
+				E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-plain', style: `width:${share(offload.plain).toFixed(1)}%` })
+			]),
+			E('div', { 'class': 'bbr-offload-legend' }, [
+				E('span', { 'class': 'bbr-offload-item bbr-offload-bound' }, [
+					E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
+					`${_('Hardware offload')} ${offload.hardware}`
 				]),
-			E('div', { 'class': 'bbr-system-meter' }, [
-				E('div', { 'class': 'bbr-system-meter-head' }, [
-					E('span', {}, _('Used')),
-					E('span', {}, available != null && total != null
-						? `${panels.formatBytes(used)} / ${panels.formatBytes(total)}`
-						: _('Unavailable'))
+				E('span', { 'class': 'bbr-offload-item bbr-offload-unbound' }, [
+					E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
+					`${_('Software offload')} ${offload.software}`
 				]),
-				percent == null ? null : E('div', { 'class': `bbr-bar bbr-bar-${panels.usageLevel(percent)}` },
-					E('span', { style: `width:${Math.min(100, percent).toFixed(1)}%` }))
+				E('span', { 'class': 'bbr-offload-item bbr-offload-plain' }, [
+					E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
+					`${_('Not offloaded')} ${offload.plain}`
+				])
 			])
 		]));
 	}
 
-	return E('div', { 'class': 'bbr-system' }, blocks.filter(entry => entry != null));
+	return E('div', { 'class': 'bbr-sys' }, rows);
 }
 
-/* The storage row: the mounts as meters, the firmware identity beside them. */
-function buildStoragePanel(model) {
-	const meters = model.storage.map(entry => {
-		const known = entry.total != null && entry.total > 0 && entry.used != null;
-		const percent = known ? entry.used * 100 / entry.total : null;
-
-		return E('div', { 'class': 'bbr-system-meter' }, [
-			E('div', { 'class': 'bbr-system-meter-head' }, [
-				E('span', {}, entry.mount),
-				E('span', {}, known
-					? `${panels.formatBytes(entry.used * 1024)} / ${panels.formatBytes(entry.total * 1024)}`
-					: '—')
-			]),
-			percent == null
-				? null
-				: E('div', { 'class': `bbr-bar bbr-bar-${panels.usageLevel(percent)}` },
-					E('span', { style: `width:${Math.min(100, percent).toFixed(1)}%` }))
-		]);
-	});
-
-	const identity = model.identity;
-
-	return E('div', { 'class': 'bbr-storage' }, [
-		E('div', { 'class': 'bbr-storage-meters' }, meters),
-		identity
-			? E('div', { 'class': 'bbr-storage-identity' }, [
-				E('span', {}, valueOr(identity.description || identity.model)),
-				identity.kernel ? E('span', {}, `${_('Kernel')}: ${identity.kernel}`) : null
-			].filter(entry => entry != null))
-			: null
-	].filter(entry => entry != null));
-}
-
-/*
- * The offload card: how many active connections the kernel runs through the
- * hardware flowtable, how many through the software flowtable and how many
- * are not offloaded at all. The counters come from the conntrack offload
- * markers, so they count connections and not traffic.
- */
-function buildOffloadPanel(offload) {
-	const model = panels.buildOffloadModel(offload);
-
-	if (!model)
-		return null;
-
-	const percent = model.ratio == null ? null : Math.round(model.ratio * 100);
-	const share = value => model.total > 0 ? value * 100 / model.total : 0;
-
-	return E('div', { 'class': 'bbr-offload' }, [
-		E('div', { 'class': 'bbr-offload-head' }, [
-			E('span', { 'class': 'bbr-offload-value' }, percent == null ? '—' : `${percent}%`),
-			E('span', {
-				'class': 'bbr-offload-caption',
-				/* TRANSLATOR: what the percentage counts */
-				title: _('Share of the connections the kernel offloads to the hardware')
-			}, _('hardware offload share'))
-		]),
-		E('div', { 'class': 'bbr-offload-bar', role: 'presentation' }, [
-			E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-hardware', style: `width:${share(model.hardware).toFixed(1)}%` }),
-			E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-software', style: `width:${share(model.software).toFixed(1)}%` }),
-			E('span', { 'class': 'bbr-offload-seg bbr-offload-seg-plain', style: `width:${share(model.plain).toFixed(1)}%` })
-		]),
-		E('div', { 'class': 'bbr-offload-legend' }, [
-			E('span', { 'class': 'bbr-offload-item bbr-offload-bound' }, [
-				E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
-				`${_('Hardware offload')} ${model.hardware}`
-			]),
-			E('span', { 'class': 'bbr-offload-item bbr-offload-unbound' }, [
-				E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
-				`${_('Software offload')} ${model.software}`
-			]),
-			E('span', { 'class': 'bbr-offload-item bbr-offload-plain' }, [
-				E('span', { 'class': 'bbr-offload-dot', 'aria-hidden': 'true' }),
-				`${_('Not offloaded')} ${model.plain}`
-			])
-		])
-	]);
-}
 
 /* A sparkline of the last five minutes, one line per core. */
 function buildSparkline(history) {
@@ -712,21 +1036,6 @@ function buildSparkline(history) {
 }
 
 /* --- Dashboard ---------------------------------------------------------- */
-
-function panelHost(title, className) {
-	const host = E('div', { 'class': 'bbr-panel-body' });
-	const children = [];
-
-	if (title)
-		children.push(E('h2', {}, title));
-
-	children.push(host);
-
-	return {
-		section: E('section', { 'class': `bbr-dashboard-card bbr-panel ${className}` }, children),
-		host
-	};
-}
 
 /* The model the panels render from. */
 function buildModel(state) {
@@ -807,7 +1116,7 @@ function sampleTraffic(state) {
 	panels.pushTrafficSample(state.traffic, { at: state.at, down: uplink.down, up: uplink.up });
 }
 
-/* Fill the panel bodies with the current model. */
+/* Fill the page sections with the current model. */
 function renderPanels(instance, state) {
 	const refs = instance.__refs;
 
@@ -820,31 +1129,28 @@ function renderPanels(instance, state) {
 		stateLabel(state.statResult) || _('Unavailable'));
 
 	refs.strip.host.replaceChildren(available ? buildStatusStrip(model) : missing());
-	refs.traffic.host.replaceChildren(available ? buildTrafficPanel(model) : missing());
-	refs.health.host.replaceChildren(available ? buildHealthPanel(model) : missing());
-	refs.storage.host.replaceChildren(available ? buildStoragePanel(model) : missing());
 
-	refs.topology.host.replaceChildren(
-		available
-			? buildTopology(panels.buildTopology(model))
-			: E('div', { 'class': 'bbr-dashboard-state' },
-				stateLabel(state.statResult) || _('Unavailable'))
-	);
+	/* The chart keeps its DOM across polls so a hovered reading survives the
+	 * update; only its numbers and paths are rewritten. */
+	if (available) {
+		updateTrafficPanel(instance, model);
+	}
+	else {
+		refs.traffic.chart = null;
+		refs.traffic.host.replaceChildren(missing());
+	}
 
-	refs.clients.host.replaceChildren(available
-		? buildClientSummary(model.clients)
-		: E('div', { 'class': 'bbr-dashboard-state' },
-			stateLabel(state.statResult) || _('Unavailable')));
-
-	refs.ports.host.replaceChildren(available
-		? buildPortStrip(model.ports)
-		: E('div', { 'class': 'bbr-dashboard-state' },
-			stateLabel(state.statResult) || _('Unavailable')));
-
-	const card = buildOffloadPanel(model.offload);
-
-	refs.offload.host.replaceChildren(...(card ? [ card ] : []));
-	refs.offload.section.hidden = card == null;
+	refs.ports.host.replaceChildren(available ? buildPortStrip(model.ports) : missing());
+	/* The path keeps its DOM across polls, like the chart: its packet dots
+	 * are CSS animations and must not restart on every update. */
+	if (available) {
+		updatePathStrip(instance, model);
+	}
+	else {
+		refs.topology.cache = null;
+		refs.topology.host.replaceChildren(missing());
+	}
+	refs.system.host.replaceChildren(available ? buildSystemPanel(model) : missing());
 }
 
 /*
@@ -869,17 +1175,55 @@ function withPreviousRates(nextRows, previousRows) {
  * actions. The header is rebuilt on every update, so the timestamp always
  * shows the time of the last successful load.
  */
-function buildPageHeader(instance, state) {
-	const updated = panels.formatClock(new Date());
+/* The health verdict: one line that says whether anything needs attention,
+ * and why. Only conditions an operator can act on are listed. */
+function buildVerdict(model, statResult) {
+	if (!statResult || statResult.state !== 'available')
+		return { tone: 'idle', text: stateLabel(statResult) || _('Unavailable'), detail: null };
 
-	return E('header', { 'class': 'bbr-dashboard-head' }, [
-		E('h1', { 'class': 'bbr-dashboard-title' }, _('Dashboard')),
-		E('div', { 'class': 'bbr-dashboard-toolbar bbr-dashboard-actions' }, [
+	const uplink = panels.uplinkSummary(model);
+	const reasons = [];
+
+	if (!uplink.speed)
+		reasons.push(_('WAN link down'));
+	if (model.temperature != null && model.temperature.celsius >= 75)
+		reasons.push(_('Temperature high'));
+	if (model.cpuPercent != null && model.cpuPercent >= 90)
+		reasons.push(_('CPU load high'));
+
+	return reasons.length
+		? { tone: 'warn', text: _('Needs attention'), detail: reasons.join(' · ') }
+		: { tone: 'ok', text: _('All systems normal'), detail: null };
+}
+
+/* The page header: the verdict, the device it belongs to and the actions. */
+function buildPageHeader(instance, state) {
+	const model = buildModel(state);
+	const verdict = buildVerdict(model, state.statResult);
+	const updated = panels.formatClock(new Date());
+	const device = model.identity;
+	const facts = [
+		device && (device.model || device.hostname) ? (device.model || device.hostname) : _('This device'),
+		model.address || null,
+		model.uptime ? `${_('up')} ${model.uptime}` : null,
+		device && device.description ? device.description : null
+	].filter(entry => entry != null);
+	const detail = [ verdict.detail, facts.join(' · ') ].filter(entry => entry != null).join(' · ');
+
+	return E('header', { 'class': 'bbr-head' }, [
+		E('div', { 'class': `bbr-verdict bbr-verdict-${verdict.tone}` }, [
+			gauge(verdict.tone),
+			E('div', { 'class': 'bbr-verdict-body' }, [
+				E('h1', { 'class': 'bbr-verdict-title' }, verdict.text),
+				detail ? E('p', { 'class': 'bbr-verdict-detail' }, detail) : null
+			].filter(entry => entry != null))
+		]),
+		E('div', { 'class': 'bbr-head-actions' }, [
 			updated
-				? E('span', { 'class': 'bbr-dashboard-updated' }, `${_('Updated at')} ${updated}`)
+				? E('span', { 'class': 'bbr-updated' }, `${_('Updated at')} ${updated}`)
 				: null,
 			E('button', {
-				'class': 'cbi-button bbr-dashboard-refresh',
+				'class': 'cbi-button bbr-refresh',
 				'click': () => {
 					if (instance && typeof instance.refresh === 'function')
 						instance.refresh();
@@ -894,44 +1238,53 @@ function buildPageHeader(instance, state) {
 function buildDashboard(instance, state) {
 	const refs = instance.__refs = {};
 
-	const strip = panelHost(null, 'bbr-panel-strip');
-	const traffic = panelHost(_('WAN throughput'), 'bbr-panel-traffic');
-	const health = panelHost(_('System health'), 'bbr-panel-health');
-	const ports = panelHost(_('Ports'), 'bbr-panel-ports');
-	const topology = panelHost(_('Network path'), 'bbr-panel-topology');
-	const clients = panelHost(_('Clients'), 'bbr-panel-clients');
-	const offload = panelHost(_('Flow offload'), 'bbr-panel-offload');
-	const storage = panelHost(_('Storage and firmware'), 'bbr-panel-storage');
+	const head = (name, title, note) => E('header', { 'class': 'bbr-card-head' }, [
+		E('h2', { 'class': 'bbr-card-title' }, [ icon(name), E('span', {}, title) ]),
+		note || null
+	].filter(entry => entry != null));
 
-	refs.strip = strip;
-	refs.traffic = traffic;
-	refs.health = health;
-	refs.ports = ports;
-	refs.topology = topology;
-	refs.clients = clients;
-	refs.offload = offload;
-	refs.storage = storage;
+	const tiles = E('div', { 'class': 'bbr-tiles-host' });
+
+	const pathBody = E('div', { 'class': 'bbr-card-body bbr-card-path-body' });
+	const path = E('section', { 'class': 'bbr-card bbr-card-path' }, [
+		head('route', _('Network path')),
+		pathBody
+	]);
+
+	const chartBody = E('div', { 'class': 'bbr-card-body' });
+	const chart = E('section', { 'class': 'bbr-card bbr-card-chart' }, chartBody);
+
+	const systemBody = E('div', { 'class': 'bbr-card-body' });
+	const system = E('section', { 'class': 'bbr-card bbr-card-sys' }, [
+		head('activity', _('System')),
+		systemBody
+	]);
+
+	const portsBody = E('div', { 'class': 'bbr-card-body' });
+	const ports = E('section', { 'class': 'bbr-card bbr-card-ports' }, [
+		head('grid', _('Ports')),
+		portsBody
+	]);
+
+	refs.strip = { host: tiles };
+	refs.traffic = { host: chartBody };
+	refs.topology = { host: pathBody };
+	refs.system = { host: systemBody };
+	refs.ports = { host: portsBody };
 
 	renderPanels(instance, state);
 
 	/*
-	 * The page answers one question per row: what is the state right now
-	 * (strip), how is the traffic moving (chart), is the device healthy, where
-	 * the traffic goes (port matrix), the path and the hosts, and finally the
-	 * storage and firmware. The strip, the port matrix and the storage row
-	 * span both columns; the chart and the health card share the first row.
+	 * The page follows the console grammar: a verdict, the telemetry tiles,
+	 * the network path, the throughput instrument beside the system column,
+	 * and the port bay at the end.
 	 */
 	return E('div', { 'class': 'bbr-dashboard' }, [
 		buildPageHeader(instance, state),
-		E('div', { 'class': 'bbr-dashboard-grid' }, [
-			strip.section,
-			traffic.section,
-			health.section,
-			ports.section,
-			topology.section,
-			E('div', { 'class': 'bbr-dashboard-side' }, [ clients.section, offload.section ]),
-			storage.section
-		])
+		tiles,
+		path,
+		E('div', { 'class': 'bbr-row' }, [ chart, system ]),
+		ports
 	]);
 }
 
@@ -1041,8 +1394,8 @@ const api = {
 	loadSlow,
 	loadStat,
 	/* Exposed for the test suite and the offline preview: given a topology
-	 * model it draws the diagram with the current DOM helpers. */
-	buildTopology
+	 * model it draws the path strip with the current DOM helpers. */
+	buildPathStrip
 };
 
 const viewApi = {
@@ -1058,6 +1411,19 @@ const viewApi = {
 	 * "Loading view..." indicator covers the initial fetch.
 	 */
 	load: function() {
+		/*
+		 * The bbr pages are ordinary LuCI views: the dispatcher mounts
+		 * them under whichever theme is active, and only the bbr header
+		 * loads the bbr stylesheets. Under another theme the page would
+		 * render without CSS (plain text buttons, unstyled charts), so
+		 * the page hands the browser over to the landing page of the
+		 * theme that is actually active.
+		 */
+		const aside = theme.stepAsideFrom(typeof L !== 'undefined' ? L : null);
+
+		if (aside)
+			return aside;
+
 		return Promise.all([ loadSlow(), loadStat() ]).then(([ slow, stat ]) => ({
 			slow,
 			statResult: stat,

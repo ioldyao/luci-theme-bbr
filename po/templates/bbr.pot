@@ -337,10 +337,6 @@ msgstr ""
 msgid "VPN"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/bbr/dashboard.js:415
-msgid "View clients"
-msgstr ""
-
 #: htdocs/luci-static/resources/bbr-ia.js:22
 msgid "Wireless"
 msgstr ""
@@ -369,11 +365,6 @@ msgstr ""
 msgid "last 5 minutes"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/bbr/clients.js:188
-#: htdocs/luci-static/resources/view/bbr/dashboard.js:414
-msgid "online / known"
-msgstr ""
-
 #: htdocs/luci-static/resources/view/bbr/clients.js:140
 msgid "s ago"
 msgstr ""
@@ -393,13 +384,7 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
-msgid "Storage and firmware"
-msgstr ""
-
 msgid "System health"
-msgstr ""
-
-msgid "Throughput"
 msgstr ""
 
 msgid "Uplink throughput over the last five minutes"
@@ -424,4 +409,56 @@ msgid "WAN throughput"
 msgstr ""
 
 msgid "WAN throughput over the last five minutes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "used"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "online"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Load"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "offloaded"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-panels.js
+msgid "View all clients"
+msgstr ""
+
+#: htdocs/luci-static/resources/bbr-panels.js
+msgid "No clients yet"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "avg"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "%d min ago"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "All systems normal"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Needs attention"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "WAN link down"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Temperature high"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "CPU load high"
 msgstr ""

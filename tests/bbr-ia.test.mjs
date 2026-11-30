@@ -19,36 +19,22 @@ const EXPECTED_PATHS = [
 	'admin/network/dhcp',
 	'admin/network/diagnostics',
 	'admin/network/dns',
-	'admin/network/firewall/custom',
-	'admin/network/firewall/forwards',
-	'admin/network/firewall/ipsets',
-	'admin/network/firewall/overview',
-	'admin/network/firewall/rules',
-	'admin/network/firewall/snats',
-	'admin/network/firewall/zones',
+	'admin/network/firewall',
 	'admin/network/network',
 	'admin/network/routes',
 	'admin/network/switch',
 	'admin/network/switch-vlan',
-	'admin/services/dhcp/ranges',
+	'admin/services/dhcp',
 	'admin/services/honk',
 	'admin/status/iptables',
-	'admin/status/logs/dmesg',
-	'admin/status/logs/syslog',
+	'admin/status/logs',
 	'admin/status/nftables',
 	'admin/status/overview',
 	'admin/status/processes',
-	'admin/status/realtime/bandwidth',
-	'admin/status/realtime/connections',
-	'admin/status/realtime/load',
+	'admin/status/realtime',
 	'admin/status/routes',
 	'admin/status/routesj',
-	'admin/system/admin/dropbear',
-	'admin/system/admin/password',
-	'admin/system/admin/pwpolicy',
-	'admin/system/admin/repokeys',
-	'admin/system/admin/sshkeys',
-	'admin/system/admin/uhttpd',
+	'admin/system/admin',
 	'admin/system/crontab',
 	'admin/system/flash',
 	'admin/system/leds',
@@ -91,22 +77,21 @@ test('maps real network entries and keeps raw titles and route urls', () => {
 });
 
 test('carries a translatable group title taken from the titled container ancestor', () => {
-	assert.equal(item('network', 'admin/services/dhcp/ranges').groupTitle, 'Services');
+	assert.equal(item('network', 'admin/services/dhcp').groupTitle, 'Services');
 	assert.equal(item('services', 'admin/services/honk').groupTitle, 'Services');
 	assert.equal(item('monitor', 'admin/status/overview').groupTitle, 'Status');
-	assert.equal(item('monitor', 'admin/status/logs/syslog').groupTitle, 'Status');
+	assert.equal(item('monitor', 'admin/status/logs').groupTitle, 'Status');
 	assert.equal(item('system', 'admin/system/system').groupTitle, 'System');
-	assert.equal(item('system', 'admin/system/admin/password').groupTitle, 'Administration');
+	assert.equal(item('system', 'admin/system/admin').groupTitle, 'System');
 	assert.equal(item('extensions', 'admin/thirdparty/widgets').groupTitle, 'Third Party');
 });
 
 test('gives the firewall section its own group title', () => {
-	for (const path of [
-		'admin/network/firewall/zones', 'admin/network/firewall/forwards', 'admin/network/firewall/rules',
-		'admin/network/firewall/snats', 'admin/network/firewall/ipsets', 'admin/network/firewall/custom'
-	])
-		assert.equal(item('security', path).groupTitle, 'Firewall', path);
-	assert.equal(item('security', 'admin/network/firewall/overview').groupTitle, 'Firewall');
+	const firewall = item('security', 'admin/network/firewall');
+
+	assert.ok(firewall);
+	assert.equal(firewall.groupTitle, 'Firewall');
+	assert.equal(firewall.title, 'Firewall');
 });
 
 test('falls back to the capitalised path segment when no titled ancestor exists', () => {
@@ -184,25 +169,24 @@ test('classifies admin/network/bandwidth as Monitoring per spec 6.2', () => {
 		domain.id !== 'monitor' && domain.items.some(item => item.path === 'admin/network/bandwidth')));
 });
 
-test('classifies firewall leaves and the Vantage firewall overview as Security', () => {
-	for (const path of [
-		'admin/network/firewall/zones', 'admin/network/firewall/forwards', 'admin/network/firewall/rules',
-		'admin/network/firewall/snats', 'admin/network/firewall/ipsets', 'admin/network/firewall/custom',
-		'admin/network/firewall/overview'
-	])
-		assert.ok(item('security', path), `${path} should be in Security`);
-	assert.equal(item('security', 'admin/network/firewall/overview').actionPath, 'vantage/firewall');
-	assert.equal(item('security', 'admin/network/firewall/snats').actionPath, 'firewall/snats');
-	assert.equal(item('security', 'admin/network/firewall/ipsets').actionPath, 'firewall/ipsets');
-	assert.equal(item('security', 'admin/network/firewall/custom').actionPath, 'firewall/custom');
-	/* The "Firewall" menu node is an alias to the zones leaf and is collapsed. */
-	assert.equal(item('security', 'admin/network/firewall'), undefined);
+test('collapses the firewall tabs into one Security entry', () => {
+	const security = byId.security;
+
+	assert.ok(security);
+	assert.deepEqual(security.items.map(entry => entry.path), [ 'admin/network/firewall' ]);
+	assert.equal(security.items[0].title, 'Firewall');
+	assert.equal(security.items[0].url, 'admin/network/firewall/zones');
+	/* The tab pages are rendered inside the page, not as navigation entries. */
+	assert.equal(item('security', 'admin/network/firewall/zones'), undefined);
 });
 
-test('classifies DHCP Pro under Network and collapses the alias into its target', () => {
-	assert.ok(item('network', 'admin/services/dhcp/ranges'));
-	assert.equal(item('network', 'admin/services/dhcp/ranges').title, 'DHCP Ranges');
-	assert.equal(item('network', 'admin/services/dhcp'), undefined);
+test('classifies DHCP Pro under Network as one entry that opens its ranges tab', () => {
+	const dhcp = item('network', 'admin/services/dhcp');
+
+	assert.ok(dhcp);
+	assert.equal(dhcp.title, 'DHCP');
+	assert.equal(dhcp.url, 'admin/services/dhcp/ranges');
+	assert.equal(item('network', 'admin/services/dhcp/ranges'), undefined);
 });
 
 test('routes Honk to Services and does not surface the Vantage dashboard', () => {
@@ -299,9 +283,9 @@ test('omits an alias whose target exists but is unsatisfied', () => {
 		.some(entry => entry.title === 'Status Dashboard Link'), false);
 });
 
-test('derives the group title of an emitted redirect from its target ancestors', () => {
+test('collapses an alias onto an existing container entry', () => {
 	/* The alias lives under admin/vantage but resolves to a container inside
-	 * admin/status, so the group title must come from the target. */
+	 * admin/status: the real container entry wins, with the target's group. */
 	const relocated = structuredClone(tree);
 	relocated.children.admin.children.status.children.group = {
 		title: 'Status Group',
@@ -319,13 +303,14 @@ test('derives the group title of an emitted redirect from its target ancestors',
 		action: { type: 'alias', path: 'admin/status/group' }
 	};
 
-	const domains = buildDomains(relocated);
-	const placeholder = domains.flatMap(domain => domain.items)
-		.find(entry => entry.path === 'admin/status/group' && entry.title === 'Status Group Link');
+	const items = buildDomains(relocated).flatMap(domain => domain.items);
+	const matches = items.filter(entry => entry.path === 'admin/status/group');
 
-	assert.ok(placeholder);
-	assert.equal(placeholder.groupTitle, 'Status');
-	assert.notEqual(placeholder.groupTitle, 'Vantage');
+	assert.equal(matches.length, 1);
+	assert.equal(matches[0].title, 'Status Group');
+	assert.equal(matches[0].url, 'admin/status/group/inner');
+	assert.equal(matches[0].groupTitle, 'Status');
+	assert.equal(items.some(entry => entry.title === 'Status Group Link'), false);
 });
 
 test('falls back to the alias ancestors when the redirect target is absent', () => {
@@ -352,8 +337,7 @@ test('resolves aliases and rewrites to reachable leaves without duplicate paths'
 	aliased.children.admin.children.network.children.duplicate = { title: 'Duplicate link', order: 1, satisfied: true, action: { type: 'rewrite', path: 'admin/network/network' } };
 	const aliasedPaths = buildDomains(aliased).flatMap(domain => domain.items.map(entry => entry.path));
 	assert.equal(aliasedPaths.filter(path => path === 'admin/network/network').length, 1);
-	assert.equal(aliasedPaths.filter(path => path === 'admin/network/firewall/overview').length, 1);
-	assert.equal(aliasedPaths.includes('admin/network/firewall/overview-link'), false);
+	assert.equal(aliasedPaths.filter(path => path === 'admin/network/firewall').length, 1);
 	assert.equal(aliasedPaths.includes('admin/network/duplicate'), false);
 });
 
@@ -385,15 +369,21 @@ test('emits a single item when several aliases point at the same absent target',
 	assert.equal(sharedPaths.filter(path => path === 'admin/vantage/unavailable').length, 1);
 });
 
-test('keeps an alias when its reachable target is only a container', () => {
+test('an alias to a container collapses onto its single entry', () => {
 	const container = structuredClone(tree);
 	container.children.admin.children.system.children.group = { title: 'System Group', order: 7, satisfied: true, action: { type: 'firstchild' }, children: {
 		inner: { title: 'Inner', order: 1, satisfied: true, action: { type: 'view', path: 'system/inner' } }
 	} };
 	container.children.admin.children.vantage.children['group-link'] = { title: 'System Group Link', order: 4, satisfied: true, action: { type: 'alias', 'path': 'admin/system/group' } };
-	const containerPaths = buildDomains(container).flatMap(domain => domain.items.map(entry => entry.path));
-	assert.equal(containerPaths.filter(path => path === 'admin/system/group').length, 1);
-	assert.ok(containerPaths.includes('admin/system/group/inner'));
+	const items = buildDomains(container).flatMap(domain => domain.items);
+	const containerPaths = items.map(entry => entry.path);
+	const match = items.filter(entry => entry.path === 'admin/system/group');
+
+	assert.equal(match.length, 1);
+	assert.equal(match[0].title, 'System Group');
+	assert.equal(match[0].url, 'admin/system/group/inner');
+	/* The child is a tab inside the page, not a navigation entry. */
+	assert.equal(containerPaths.includes('admin/system/group/inner'), false);
 	assert.equal(new Set(containerPaths).size, containerPaths.length);
 });
 
@@ -404,35 +394,30 @@ test('never emits two items with the same path', () => {
 test('sorts deterministically by order, then title, then path', () => {
 	const monitor = byId.monitor.items.map(entry => entry.path);
 	assert.deepEqual(monitor, [
-		'admin/status/realtime/load',
 		'admin/status/overview',
-		'admin/status/logs/syslog',
-		'admin/status/realtime/bandwidth',
-		'admin/status/logs/dmesg',
 		'admin/status/routes',
 		'admin/status/routesj',
 		'admin/status/iptables',
 		'admin/status/nftables',
-		'admin/status/realtime/connections',
-		'admin/status/processes'
+		'admin/status/logs',
+		'admin/status/processes',
+		'admin/status/realtime'
 	]);
 	assert.deepEqual(buildDomains(tree), domains);
 });
 
 test('breaks order ties by title and then by path', () => {
 	const ties = structuredClone(tree);
-	ties.children.admin.children.system.children.tie = { title: 'Same Title', order: 500, satisfied: true, action: { type: 'view', path: 'system/tie' }, children: {
+	ties.children.admin.children.system.children.tie = { title: 'Same Title', order: 500, satisfied: true, action: { type: 'firstchild' }, children: {
 		b: { title: 'Same Title', order: 500, satisfied: true, action: { type: 'view', path: 'system/tie-b' } },
 		a: { title: 'Same Title', order: 500, satisfied: true, action: { type: 'view', path: 'system/tie-a' } },
 		c: { title: 'Another Title', order: 500, satisfied: true, action: { type: 'view', path: 'system/tie-c' } }
 	} };
-	const systemPaths = buildDomains(ties).find(domain => domain.id === 'system').items.map(entry => entry.path);
-	assert.deepEqual(systemPaths.slice(-4), [
-		'admin/system/tie/c',
-		'admin/system/tie',
-		'admin/system/tie/a',
-		'admin/system/tie/b'
-	]);
+	const system = buildDomains(ties).find(domain => domain.id === 'system').items;
+
+	assert.equal(system[system.length - 1].path, 'admin/system/tie');
+	/* Equal order and title: the child keys decide, so the first done is a. */
+	assert.equal(system[system.length - 1].url, 'admin/system/tie/a');
 });
 
 test('never surfaces the competing top-level dashboard in any domain', () => {
@@ -524,4 +509,29 @@ test('does not affect the other entries of the same domain as the excluded path'
 		groupTitle: 'Third Party',
 		spaEligible: false
 	});
+});
+
+test('an app with tab children keeps one entry that opens its first tab', () => {
+	const app = structuredClone(tree);
+
+	app.children.admin.children.vpn = {
+		title: 'VPN', order: 3, satisfied: true, action: { type: 'firstchild' },
+		children: {
+			easytier: {
+				title: 'EasyTier', order: 10, satisfied: true, action: { type: 'firstchild' },
+				children: {
+					status: { title: 'Status', order: 1, satisfied: true, action: { type: 'view', path: 'easytier/status' } },
+					config: { title: 'Config', order: 2, satisfied: true, action: { type: 'view', path: 'easytier/config' } },
+					web: { title: 'Web console', order: 3, satisfied: true, action: { type: 'view', path: 'easytier/web' } }
+				}
+			}
+		}
+	};
+
+	const vpn = buildDomains(app).find(domain => domain.id === 'vpn');
+
+	assert.ok(vpn);
+	assert.deepEqual(vpn.items.map(entry => [ entry.path, entry.url, entry.title, entry.groupTitle ]), [
+		[ 'admin/vpn/easytier', 'admin/vpn/easytier/status', 'EasyTier', 'VPN' ]
+	]);
 });

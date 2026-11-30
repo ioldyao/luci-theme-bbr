@@ -37,6 +37,7 @@ const DARK_MODE_KEY = 'bbr-theme-darkmode';
  * that copy instead of asking the server a second time.
  */
 let menuTreePromise = null;
+let shellMenuTree = null;
 
 /*
  * Key of the theme version that the cached menu tree was built with. LuCI
@@ -364,6 +365,24 @@ function groupItems(items) {
 	}
 
 	return Array.from(groups, ([ group, groupedItems ]) => ({ group, items: groupedItems }));
+}
+
+/* The active section first: a page's destination should not be below a long
+ * list of unrelated sections in the sidebar. */
+function activeGroupItems(items, activePath) {
+	const groups = groupItems(items);
+	const active = resolveActiveItem(items, activePath || '');
+
+	if (!active)
+		return groups;
+
+	const title = active.groupTitle || active.group || '';
+	const index = groups.findIndex(group => group.group === title);
+
+	if (index > 0)
+		groups.unshift(groups.splice(index, 1)[0]);
+
+	return groups;
 }
 
 /*
@@ -970,6 +989,24 @@ function buildShell() {
 		if (!domainsMenu || !domainsMore)
 			return;
 
+		/*
+		 * Anchor the popup under the button that opened it. It lives in the
+		 * topbar (the scrolling strip would clip it), so the left offset is
+		 * measured against that parent and kept inside the window.
+		 */
+		if (typeof domainsMore.getBoundingClientRect === 'function' &&
+			typeof window !== 'undefined' && typeof window.innerWidth === 'number') {
+			const button = domainsMore.getBoundingClientRect();
+			const parent = domainsMenu.offsetParent && typeof domainsMenu.offsetParent.getBoundingClientRect === 'function'
+				? domainsMenu.offsetParent.getBoundingClientRect()
+				: { left: 0 };
+
+			const width = Math.min(320, window.innerWidth - 16);
+			const left = Math.max(8, Math.min(button.left - parent.left, window.innerWidth - width - 8));
+
+			domainsMenu.style.setProperty('--bbr-overflow-left', `${Math.round(left)}px`);
+		}
+
 		domainsMenu.hidden = false;
 		domainsMore.setAttribute('aria-expanded', 'true');
 
@@ -1339,7 +1376,7 @@ function buildShell() {
 			});
 
 			link.appendChild(el('span', { class: 'bbr-domain-label' }, domainTitle(tab.id)));
-			link.appendChild(el('span', { class: 'bbr-domain-count', 'aria-hidden': 'true' }, ` ${tab.itemCount}`));
+			link.appendChild(el('span', { class: 'bbr-domain-count', 'aria-hidden': 'true' }, `${tab.itemCount}`));
 
 			if (tab.id === selectedDomainId)
 				link.setAttribute('aria-current', 'true');
@@ -1368,7 +1405,7 @@ function buildShell() {
 		/* TRANSLATOR: accessible label of the context list of the active domain */
 		const pages = el('nav', { 'aria-label': _('Domain pages') });
 
-		groupItems(domain ? (domain.items || []) : []).forEach(group => {
+		activeGroupItems(domain ? (domain.items || []) : [], model.activeItemPath).forEach(group => {
 			const container = el('div', { class: 'bbr-group' });
 
 			if (group.group && !groupHeadingHidden(group))
@@ -1381,6 +1418,85 @@ function buildShell() {
 		});
 
 		contextNav.appendChild(pages);
+	}
+
+	/*
+	 * The tab bar of an app page: the children of the current section
+	 * (admin/<section>/<app>) are the app's own tabs, as the stock LuCI menu
+	 * renders them. The theme's own section is served by the sidebar instead,
+	 * and pages without children get no bar at all.
+	 */
+	function renderTabMenu() {
+		const host = document.getElementById('tabmenu');
+
+		if (!host)
+			return;
+
+		host.replaceChildren();
+		host.style.display = 'none';
+
+		const dispatch = (L && L.env && Array.isArray(L.env.dispatchpath)) ? L.env.dispatchpath : [];
+
+		if (dispatch.length < 3 || dispatch[1] === 'bbr' || !shellMenuTree)
+			return;
+
+		let node = shellMenuTree;
+		let url = '';
+
+		for (let i = 0; i < 3 && node; i++) {
+			const name = dispatch[i];
+
+			node = node.children ? node.children[name] : null;
+			url = url + (url ? '/' : '') + name;
+		}
+
+		if (!node)
+			return;
+
+		let rendered = false;
+
+		const level = (parentNode, baseUrl, depth) => {
+			const kids = parentNode && parentNode.children ? parentNode.children : {};
+			const names = Object.keys(kids);
+
+			if (!names.length)
+				return;
+
+			const list = el('ul', { 'class': 'tabs' });
+			let active = null;
+
+			names.forEach(name => {
+				const child = kids[name];
+
+				if (!child || child.satisfied === false || typeof child.title !== 'string')
+					return;
+
+				const isActive = dispatch[depth] === name;
+				const entry = el('li', { 'class': isActive ? 'active' : '' });
+				const link = el('a', { href: L.url(baseUrl, name) });
+
+				link.textContent = _(child.title);
+				entry.appendChild(link);
+				list.appendChild(entry);
+
+				if (isActive)
+					active = { node: child, url: baseUrl + '/' + name };
+			});
+
+			if (!list.children.length)
+				return;
+
+			host.appendChild(list);
+			rendered = true;
+
+			if (active)
+				level(active.node, active.url, depth + 1);
+		};
+
+		level(node, url, 3);
+
+		if (rendered)
+			host.style.display = '';
 	}
 
 	/* Render the breadcrumb of the active route. */
@@ -1550,6 +1666,12 @@ function buildShell() {
 
 	menuTreePromise = loadMenuTree();
 
+	/* Fonts change every tab width; measure the strip again once they are
+	 * ready instead of keeping the first (pre-font) layout. */
+	if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+		document.fonts.ready.then(() => scheduleDomainsLayout());
+	}
+
 	/* uci is optional: a denied module only hides the pending-changes badge. */
 	const uciPromise = (typeof L.require === 'function')
 		? L.require('uci').catch(() => null)
@@ -1560,7 +1682,9 @@ function buildShell() {
 			throw new TypeError('bbr-ia does not expose buildDomains()');
 
 		domains = ia.buildDomains(tree || {});
+		shellMenuTree = tree || {};
 		render();
+		renderTabMenu();
 
 		if (uciModule)
 			startChangesPolling(uciModule);
@@ -1587,6 +1711,7 @@ function buildShell() {
 	return {
 		refresh: (pathname, options) => {
 			render(pathname);
+			renderTabMenu();
 
 			if (!options || options.focus !== false)
 				focusMainRegion();

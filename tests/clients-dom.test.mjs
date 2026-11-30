@@ -12,6 +12,8 @@ import { createDom, byClass, byTag, allText } from './helpers/dom.mjs';
 
 const clientsSrc = readFileSync(new URL('../htdocs/luci-static/resources/view/bbr/clients.js', import.meta.url), 'utf8');
 const panelsSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-panels.js', import.meta.url), 'utf8');
+const themeSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-theme.js', import.meta.url), 'utf8');
+const themeApi = new Function(themeSrc)();
 const css = readFileSync(new URL('../htdocs/luci-static/bbr/cascade.css', import.meta.url), 'utf8');
 
 function sampleData(overrides = {}) {
@@ -48,8 +50,8 @@ function render(data = sampleData()) {
   const rpc = { declare: () => async () => data.statResult.value };
 
   const clients = new Function(
-    'view', 'E', 'document', 'L', 'ui', 'lifecycle', 'panels', 'rpc', clientsSrc
-  )(undefined, dom.E, dom.document, dom.L, dom.ui, dom.lifecycle, new Function(panelsSrc)(), rpc);
+    'view', 'E', 'document', 'L', 'ui', 'lifecycle', 'panels', 'rpc', 'theme', clientsSrc
+  )(undefined, dom.E, dom.document, dom.L, dom.ui, dom.lifecycle, new Function(panelsSrc)(), rpc, themeApi);
 
   const instance = Object.create(clients);
   instance.render(data);

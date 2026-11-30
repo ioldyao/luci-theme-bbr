@@ -346,10 +346,6 @@ msgstr "用户名"
 msgid "VPN"
 msgstr "VPN"
 
-#: htdocs/luci-static/resources/view/bbr/dashboard.js:415
-msgid "View clients"
-msgstr "查看客户端"
-
 #: htdocs/luci-static/resources/bbr-ia.js:22
 msgid "Wireless"
 msgstr "无线"
@@ -378,11 +374,6 @@ msgstr "刚刚"
 msgid "last 5 minutes"
 msgstr "最近 5 分钟"
 
-#: htdocs/luci-static/resources/view/bbr/clients.js:188
-#: htdocs/luci-static/resources/view/bbr/dashboard.js:414
-msgid "online / known"
-msgstr "在线 / 已知"
-
 #: htdocs/luci-static/resources/view/bbr/clients.js:140
 msgid "s ago"
 msgstr "秒前"
@@ -405,14 +396,8 @@ msgstr "链路"
 msgid "Port"
 msgstr "端口"
 
-msgid "Storage and firmware"
-msgstr "存储与固件"
-
 msgid "System health"
 msgstr "系统健康"
-
-msgid "Throughput"
-msgstr "吞吐"
 
 msgid "Uplink throughput over the last five minutes"
 msgstr "上行网络最近五分钟的吞吐"
@@ -437,3 +422,54 @@ msgstr "WAN 吞吐"
 
 msgid "WAN throughput over the last five minutes"
 msgstr "WAN 最近五分钟的吞吐"
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "used"
+msgstr "已用"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "online"
+msgstr "在线"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Load"
+msgstr "负载"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "offloaded"
+msgstr "已卸载"
+
+#: htdocs/luci-static/resources/bbr-panels.js
+msgid "View all clients"
+msgstr "查看全部客户端"
+
+#: htdocs/luci-static/resources/bbr-panels.js
+msgid "No clients yet"
+msgstr "暂无客户端"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "avg"
+msgstr "均速"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "%d min ago"
+msgstr "%d 分钟前"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "All systems normal"
+msgstr "运行正常"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Needs attention"
+msgstr "需要关注"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "WAN link down"
+msgstr "WAN 未连接"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "Temperature high"
+msgstr "温度偏高"
+
+#: htdocs/luci-static/resources/view/bbr/dashboard.js
+msgid "CPU load high"
+msgstr "CPU 负载高"

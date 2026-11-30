@@ -43,17 +43,19 @@ for f in "$mk" "$menu" "$acl" "$uci" \
 	 "$pkg_dir/ucode/template/themes/bbr/header.ut" \
 	 "$pkg_dir/ucode/template/themes/bbr/footer.ut" \
 	 "$pkg_dir/ucode/template/themes/bbr/sysauth.ut" \
-	 "$pkg_dir/root/usr/share/rpcd/ucode/luci_bbr.uc" \
+	 "$pkg_dir/root/usr/share/rpcd/ucode/luci.bbr" \
 	 "$pkg_dir/root/usr/share/rpcd/ucode/luci_bbr_parse.uc" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-panels.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-ia.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-lifecycle.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-router.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-shell.js" \
+	 "$pkg_dir/htdocs/luci-static/resources/bbr-theme.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/view/bbr/dashboard.js" \
 	 "$pkg_dir/htdocs/luci-static/resources/view/bbr/clients.js" \
 	 "$pkg_dir/htdocs/luci-static/bbr/base.css" \
 	 "$pkg_dir/htdocs/luci-static/bbr/cascade.css" \
+	 "$pkg_dir/htdocs/luci-static/bbr/dashboard.css" \
 	 "$pkg_dir/htdocs/luci-static/bbr/logo.svg"; do
 	if [ -f "$f" ]; then
 		pass "exists: ${f#$pkg_dir/}"
@@ -70,7 +72,12 @@ check 'license is Apache-2.0' "$mk" '^PKG_LICENSE:=Apache-2.0$'
 check 'has a title' "$mk" '^LUCI_TITLE:=BBR Theme$'
 check 'includes luci.mk' "$mk" '^include \.\./\.\./luci\.mk$'
 check 'keeps the buildroot signature line' "$mk" '^# call BuildPackage - OpenWrt buildroot signature$'
-check 'includes the OpenWrt rules.mk' "$mk" '^include $(TOPDIR)/rules.mk$'
+check 'includes the OpenWrt rules.mk' "$mk" '^include \$(TOPDIR)/rules\.mk$'
+check 'postrm drops the bbr theme entry' "$mk" 'uci -q delete luci\.themes\.BBR'
+check 'postrm resets a mediaurlbase that points at the theme' "$mk" 'uci -q set luci\.main\.mediaurlbase'
+check 'postrm only resets a mediaurlbase that is ours' "$mk" 'uci -q get luci\.main\.mediaurlbase)" = "/luci-static/bbr"'
+check 'postrm picks a theme directory that still exists' "$mk" '\[ -d "/www\$\$media" \]'
+check 'postrm deletes the mediaurlbase when no theme is left' "$mk" 'uci -q delete luci\.main\.mediaurlbase'
 
 printf '\n-- menu --\n'
 python3 -I - "$menu" <<'PY'
@@ -261,6 +268,31 @@ else
 	fail 'acl json parsing/assertions'
 fi
 
+printf '\n-- rpcd plugin --\n'
+#
+# rpcd publishes a ucode plugin under the name of the file it loads, so the
+# file has to be called after the ubus object it returns. A "luci_bbr.uc"
+# next to the parser stays a plain require() library and publishes nothing,
+# which leaves the acl grant pointing at an object that does not exist.
+#
+if [ -f "$pkg_dir/root/usr/share/rpcd/ucode/luci.bbr" ]; then
+	pass 'rpcd plugin is named after its ubus object'
+else
+	fail 'rpcd plugin must be root/usr/share/rpcd/ucode/luci.bbr'
+fi
+
+if [ -e "$pkg_dir/root/usr/share/rpcd/ucode/luci_bbr.uc" ]; then
+	fail 'luci_bbr.uc is never loaded by rpcd; ship the plugin as luci.bbr'
+else
+	pass 'no .uc file pretends to be the rpcd plugin'
+fi
+
+if grep -q "'luci\.bbr':" "$pkg_dir/root/usr/share/rpcd/ucode/luci.bbr" 2>/dev/null; then
+	pass 'plugin returns the luci.bbr object'
+else
+	fail 'plugin does not return the luci.bbr object'
+fi
+
 printf '\n-- templates --\n'
 #
 # Each .ut file is compiled on its own (luci.mk precompiles every *.ut), so
@@ -277,15 +309,15 @@ if [ -n "$UCODEC" ]; then
 			fail "$t.ut does not compile with ucode"
 		fi
 	done
-	for p in luci_bbr luci_bbr_parse; do
+	for p in luci.bbr luci_bbr_parse.uc; do
 		if "$UCODEC" -T -s -cno-interp,dynlink=fs \
-			-o /dev/null "$pkg_dir/root/usr/share/rpcd/ucode/$p.uc" >/dev/null 2>&1; then
-			pass "$p.uc compiles with ucode"
+			-o /dev/null "$pkg_dir/root/usr/share/rpcd/ucode/$p" >/dev/null 2>&1; then
+			pass "$p compiles with ucode"
 		else
-			fail "$p.uc does not compile with ucode"
+			fail "$p does not compile with ucode"
 		fi
 	done
-	if grep -q "REQUIRE_SEARCH_PATH.*rpcd/ucode" "$pkg_dir/root/usr/share/rpcd/ucode/luci_bbr.uc"; then
+	if grep -q "REQUIRE_SEARCH_PATH.*rpcd/ucode" "$pkg_dir/root/usr/share/rpcd/ucode/luci.bbr"; then
 		pass 'plugin makes its parser module available to rpcd'
 	else
 		fail 'plugin does not make its parser module available to rpcd'
@@ -339,13 +371,24 @@ check 'base.css keeps the login input styles' "$base" '\.cbi-input-text'
 # No remote assets in either stylesheet: the theme must work offline.
 check_not 'base.css does not fetch remote assets' "$base" 'url(http'
 check_not 'cascade.css does not fetch remote assets' "$css" 'url(http'
+check_not 'dashboard.css does not fetch remote assets' "$pkg_dir/htdocs/luci-static/bbr/dashboard.css" 'url(http'
 
-base_line=$(grep -n 'href="{{ media }}/base\.css"' "$header" | head -n 1 | cut -d: -f1)
-cascade_line=$(grep -n 'href="{{ media }}/cascade\.css"' "$header" | head -n 1 | cut -d: -f1)
+# The stylesheet links carry a cache-busting ?v= query, which is part of the
+# contract: without it a browser can keep serving the previous theme after an
+# upgrade. Match the href with or without the query.
+base_line=$(grep -n 'href="{{ media }}/base\.css' "$header" | head -n 1 | cut -d: -f1)
+cascade_line=$(grep -n 'href="{{ media }}/cascade\.css' "$header" | head -n 1 | cut -d: -f1)
+dashboard_line=$(grep -n 'href="{{ media }}/dashboard\.css' "$header" | head -n 1 | cut -d: -f1)
+check 'stylesheet links carry a version query' "$header" 'cascade\.css?v='
 if [ -n "$base_line" ] && [ -n "$cascade_line" ] && [ "$base_line" -lt "$cascade_line" ]; then
 	pass 'header links base.css before cascade.css'
 else
 	fail "header must link base.css before cascade.css (base=${base_line:-missing}, cascade=${cascade_line:-missing})"
+fi
+if [ -n "$dashboard_line" ] && [ -n "$cascade_line" ] && [ "$cascade_line" -lt "$dashboard_line" ]; then
+	pass 'header links dashboard.css after cascade.css'
+else
+	fail "header must link dashboard.css after cascade.css (cascade=${cascade_line:-missing}, dashboard=${dashboard_line:-missing})"
 fi
 
 printf '\n-- shell --\n'
@@ -444,6 +487,18 @@ if awk '
 else
 	fail 'mediaurlbase is assigned outside of the PKG_UPGRADE guard (or never assigned)'
 fi
+
+printf '\n-- theme guard --\n'
+guard="$pkg_dir/htdocs/luci-static/resources/bbr-theme.js"
+dashboard="$pkg_dir/htdocs/luci-static/resources/view/bbr/dashboard.js"
+clients="$pkg_dir/htdocs/luci-static/resources/view/bbr/clients.js"
+check 'the guard reads the active media directory' "$guard" 'env\.media'
+check 'the guard owns the bbr media directory' "$guard" 'theme === THEME'
+check 'the guard lands on an admin level view' "$guard" "'admin', 'status', 'overview'"
+check 'the guard replaces the location instead of rendering' "$guard" 'ctx\.replace'
+check 'a hand-off never settles, so the dispatcher renders once' "$guard" 'new Promise(() =>'
+check 'the dashboard defers to the theme guard' "$dashboard" 'theme\.stepAsideFrom'
+check 'the clients page defers to the theme guard' "$clients" 'theme\.stepAsideFrom'
 
 printf '\n== %s ==\n' "$([ "$failures" -eq 0 ] && echo 'PASS' || echo 'FAIL')"
 exit "$failures"

@@ -87,6 +87,57 @@ function childPath(path, key) {
 	return path ? `${path}/${key}` : key;
 }
 
+function orderOf(node) {
+	return node && typeof node.order === 'number' ? node.order : 1000;
+}
+
+/*
+ * The route a branch opens: its first child, in menu order, that leads to a
+ * real page. LuCI resolves a "firstchild" action the same way, so the theme
+ * link lands where the stock menu would.
+ */
+function firstNavigableDescendant(node, path, nodes) {
+	const kids = children(node);
+
+	if (!kids)
+		return null;
+
+	const keys = Object.keys(kids).sort((a, b) =>
+		orderOf(kids[a]) - orderOf(kids[b]) || a.localeCompare(b));
+
+	for (const key of keys) {
+		const child = kids[key];
+
+		if (!child || child.satisfied === false || typeof child.title !== 'string')
+			continue;
+
+		const childPathValue = childPath(path, key);
+		const action = nodeAction(child);
+
+		if (isRedirect(action)) {
+			const target = resolveRedirect(nodes, action);
+
+			if (target.state === 'present' && !isExcluded(target.path))
+				return target.path;
+
+			if (target.state === 'absent' && typeof target.path === 'string' && target.path.length)
+				return target.path;
+
+			continue;
+		}
+
+		if (isNavigableAction(action))
+			return childPathValue;
+
+		const deeper = firstNavigableDescendant(child, childPathValue, nodes);
+
+		if (deeper)
+			return deeper;
+	}
+
+	return null;
+}
+
 function children(node) {
 	return node && typeof node.children === 'object' && node.children !== null ? node.children : null;
 }
@@ -244,8 +295,9 @@ function buildDomains(tree) {
 	const reachable = collectReachable(tree);
 	const leafRecords = [];
 	const placeholderRecords = [];
+	const containerRecords = [];
 
-	function walk(node, path, isRoot, containers) {
+	function walk(node, path, isRoot, containers, depth) {
 		if (!node || typeof node !== 'object' || node.satisfied === false)
 			return;
 
@@ -307,27 +359,74 @@ function buildDomains(tree) {
 			}
 		}
 
+		/*
+		 * Below an app (admin/<section>/<app>) the children are the app's own
+		 * tabs, not navigation entries: LuCI renders them inside the page.
+		 * The branch keeps one entry that opens its first page, and the tab
+		 * bar in the shell takes over from there.
+		 */
 		const kids = children(node);
-		if (kids) {
+
+		if (depth === 3 && kids && eligible && !isLeaf(node)) {
+			let target = null;
+
+			if (isRedirect(action)) {
+				const resolved = resolveRedirect(nodes, action);
+
+				if (resolved.state === 'present' && !isExcluded(resolved.path))
+					target = resolved.path;
+				else if (resolved.state === 'absent' && typeof resolved.path === 'string' && resolved.path.length)
+					target = resolved.path;
+			}
+			else {
+				target = firstNavigableDescendant(node, path, nodes);
+			}
+
+			if (target) {
+				const parts = path.split('/');
+
+				containerRecords.push({
+					path: path,
+					title: node.title,
+					actionType: action.type,
+					actionPath: typeof action.path === 'string' && action.path.length ? action.path : target,
+					url: target,
+					domain: classify(path),
+					group: parts[0] === 'admin' ? (parts[1] || '') : (parts[0] || ''),
+					groupTitle: groupTitleOf(path, currentContainers),
+					spaEligible: false,
+					order: orderOf(node)
+				});
+			}
+		}
+
+		if (kids && depth < 3) {
 			const childContainers = isGroupContainer(node, path)
 				? containers.concat([ { path: path, title: node.title } ])
 				: containers;
 
-			Object.keys(kids).forEach((key) => walk(kids[key], childPath(path, key), false, childContainers));
+			Object.keys(kids).forEach((key) => walk(kids[key], childPath(path, key), false, childContainers, depth + 1));
 		}
 	}
 
-	walk(tree, '', true, []);
+	walk(tree, '', true, [], 0);
 
-	/* Real reachable leaves always take precedence over redirect placeholders. */
+	/* Real reachable leaves win over branch entries, which win over redirect
+	 * placeholders; an entry that leads where another already leads (an alias
+	 * to the same page) is dropped. */
+	const seenPaths = new Set();
+	const seenTargets = new Set();
 	const seen = new Map();
-	leafRecords.forEach((entry) => {
-		if (!seen.has(entry.path))
+
+	[ leafRecords, containerRecords, placeholderRecords ].forEach((records) => {
+		records.forEach((entry) => {
+			if (seenPaths.has(entry.path) || seenTargets.has(entry.url))
+				return;
+
+			seenPaths.add(entry.path);
+			seenTargets.add(entry.url);
 			seen.set(entry.path, entry);
-	});
-	placeholderRecords.forEach((entry) => {
-		if (!seen.has(entry.path))
-			seen.set(entry.path, entry);
+		});
 	});
 
 	const grouped = new Map();

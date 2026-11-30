@@ -36,13 +36,20 @@ on a fresh install.
 ## Layout
 
 ```
-htdocs/luci-static/bbr/          stylesheets and logo
+htdocs/luci-static/bbr/          stylesheets and logo (dashboard.css: the dashboard)
 htdocs/luci-static/resources/    the shell, router and dashboard modules
 root/                            menu, ACL, rpcd plugin and uci defaults
 ucode/template/themes/bbr/       header, footer and login templates
 po/                              translation catalogs
 tests/                           node test suite and package checks
+tools/preview.mjs                offline dashboard render (node, no router needed)
 ```
+
+## Preview
+
+`node tools/preview.mjs out.html` renders the dashboard with sample counters
+and inlines the stylesheets, so the page can be opened in a browser without a
+router.
 
 ## Tests
 

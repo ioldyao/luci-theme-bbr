@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../htdocs/luci-static/resources/bbr-panels.js', import.meta.url), 'utf8');
 const panels = new Function(src)();
 const {
-  counterRate, cpuPercent, formatBytes, formatRate, formatLinkSpeed,
+  counterRate, cpuPercent, formatBytes, formatRate, rateValue, niceCeil, formatLinkSpeed,
   formatClock, usageLevel,
   inSubnet, networkOf, uplinkDevice, buildPortRows, buildNetworkRows,
   buildClientRows, clientCounts, buildOffloadModel,
@@ -283,7 +283,7 @@ test('falls back to the host hint name and to the address', () => {
   assert.equal(rows[0].name, 'guest');
 });
 
-test('builds the topology with the internet, the device, the networks and the clients', () => {
+test('builds the topology with internet, device, network and one client-list entry', () => {
   const window = createRateWindow(10);
   const clients = withSmoothedRates(buildClientRows(sample(), interfaces, hostHints),
     buildClientRows(previous(), interfaces, hostHints), 2000, window, row => row.ip);
@@ -303,21 +303,24 @@ test('builds the topology with the internet, the device, the networks and the cl
   });
 
   const kinds = topology.nodes.map(node => node.kind);
-  assert.deepEqual(kinds, [ 'internet', 'device', 'network', 'client' ]);
+  assert.deepEqual(kinds, [ 'internet', 'device', 'network', 'clients' ]);
 
   const device = topology.nodes.find(node => node.kind === 'device');
   const network = topology.nodes.find(node => node.kind === 'network');
-  const client = topology.nodes.find(node => node.kind === 'client');
+  const roster = topology.nodes.find(node => node.kind === 'clients');
 
   assert.ok(device.x > topology.nodes.find(node => node.kind === 'internet').x);
   assert.ok(network.x > device.x);
-  assert.ok(client.x > network.x);
+  assert.ok(roster.x > network.x);
+  assert.equal(roster.title, 'View all clients');
+  assert.equal(roster.subtitle, '0 / 1 online');
+  assert.equal(roster.href, 'admin/bbr/clients');
   assert.ok(topology.height > device.y);
 
   assert.equal(topology.edges.length, 3);
   assert.ok(topology.edges.some(edge => edge.from === 'internet' && edge.to === 'device'));
   assert.ok(topology.edges.some(edge => edge.from === 'device' && edge.to === network.id));
-  assert.ok(topology.edges.some(edge => edge.from === network.id && edge.to === client.id));
+  assert.ok(topology.edges.some(edge => edge.from === network.id && edge.to === roster.id));
 
   /* The loopback interface is never part of the network path. */
   assert.equal(topology.nodes.some(node => /loopback|127\.0\.0\.1/.test(JSON.stringify(node))), false);
@@ -337,14 +340,14 @@ test('labels the edges in the direction of the traffic', () => {
 
   const wan = topology.edges.find(edge => edge.from === 'internet');
   assert.deepEqual(wan.rates, [
-    { direction: 'down', arrow: '↓', text: '2.0 kB/s' },
-    { direction: 'up', arrow: '↑', text: '512 B/s' }
+    { direction: 'down', arrow: '↓', text: '2.0 kB/s', rate: 2048 },
+    { direction: 'up', arrow: '↑', text: '512 B/s', rate: 512 }
   ]);
 
   const lan = topology.edges.find(edge => edge.from === 'device');
   assert.deepEqual(lan.rates, [
-    { direction: 'down', arrow: '↓', text: '4.1 kB/s' },
-    { direction: 'up', arrow: '↑', text: '1.0 kB/s' }
+    { direction: 'down', arrow: '↓', text: '4.1 kB/s', rate: 4096 },
+    { direction: 'up', arrow: '↑', text: '1.0 kB/s', rate: 1024 }
   ]);
 
   const network = topology.nodes.find(node => node.kind === 'network');
@@ -382,14 +385,66 @@ test('lays the network path out in one row from left to right', () => {
   const internet = topology.nodes.find(node => node.kind === 'internet');
   const device = topology.nodes.find(node => node.kind === 'device');
   const network = topology.nodes.find(node => node.kind === 'network');
-  const client = topology.nodes.find(node => node.kind === 'client');
+  const roster = topology.nodes.find(node => node.kind === 'clients');
 
   assert.ok(internet.x < device.x);
   assert.ok(device.x < network.x);
-  assert.ok(network.x < client.x);
+  assert.ok(network.x < roster.x);
   assert.equal(internet.y, device.y);
   assert.equal(device.y, network.y);
-  assert.equal(network.y, client.y);
+  assert.equal(network.y, roster.y);
+});
+
+test('a hundred clients still produce one linked roster node', () => {
+  const clients = Array.from({ length: 100 }, (_, index) => ({
+    ip: `192.168.1.${100 + index}`,
+    name: `host${index}`,
+    network: 'lan',
+    rxRate: 1000 * (index + 1),
+    txRate: 100 * (index + 1),
+    online: index % 2 === 0
+  }));
+
+  const topology = buildTopology({
+    interfaces,
+    networks: [ { name: 'br-lan' } ],
+    clients,
+    identity: null,
+    uptime: null
+  });
+
+  const hostNodes = topology.nodes.filter(node => node.kind === 'client');
+  const roster = topology.nodes.find(node => node.kind === 'clients');
+
+  assert.equal(hostNodes.length, 0);
+  assert.equal(roster.title, 'View all clients');
+  assert.equal(roster.subtitle, '50 / 100 online');
+  assert.equal(roster.href, 'admin/bbr/clients');
+  assert.equal(topology.edges.filter(edge => edge.from === 'net-lan').length, 1);
+  assert.equal(topology.nodes.filter(node => node.kind === 'clients').length, 1);
+  assert.equal(topology.height, 132);
+});
+
+test('a small network also keeps clients in one linked roster node', () => {
+  const clients = Array.from({ length: 3 }, (_, index) => ({
+    ip: `192.168.1.${100 + index}`,
+    name: `host${index}`,
+    network: 'lan',
+    rxRate: 100,
+    txRate: 100
+  }));
+
+  const topology = buildTopology({
+    interfaces,
+    networks: [ { name: 'br-lan' } ],
+    clients,
+    identity: null,
+    uptime: null
+  });
+
+  assert.equal(topology.nodes.filter(node => node.kind === 'client').length, 0);
+  assert.equal(topology.nodes.filter(node => node.kind === 'clients').length, 1);
+  assert.equal(topology.nodes.find(node => node.kind === 'clients').subtitle, '0 / 3 online');
 });
 
 test('gives each direction of a rate its own line, arrow first', () => {
@@ -403,14 +458,14 @@ test('gives each direction of a rate its own line, arrow first', () => {
     uptime: null
   });
 
-  /* Each direction is a separate row with its arrow first, so a value that
-   * changes width never moves the arrow or the other direction. */
-  const client = topology.nodes.find(node => node.kind === 'client');
-  assert.deepEqual(client.rates, [
-    { direction: 'down', arrow: '↓', text: '2.0 kB/s' },
-    { direction: 'up', arrow: '↑', text: '512 B/s' }
+  /* The bridge edge carries one row per direction, each with its arrow
+   * first, so a value that changes width never moves the arrow or the other
+   * direction. */
+  const edge = topology.edges.find(entry => entry.from === 'device');
+  assert.deepEqual(edge.rates, [
+    { direction: 'down', arrow: '↓', text: '4.1 kB/s', rate: 4096 },
+    { direction: 'up', arrow: '↑', text: '1.0 kB/s', rate: 1024 }
   ]);
-  assert.deepEqual(client.lines, []);
 
   /* The rates of a network live on the edge chip; the node shows the address. */
   const network = topology.nodes.find(node => node.kind === 'network');
@@ -438,4 +493,20 @@ test('drops the oldest samples when the history is full', () => {
     pushHistory(history, sample());
 
   assert.equal(history.samples.length, 2);
+});
+
+test('rounds the axis to a stable, readable maximum', () => {
+  assert.equal(niceCeil(374000000), 400000000);
+  assert.equal(niceCeil(400000000), 400000000);
+  assert.equal(niceCeil(401000000), 500000000);
+  assert.equal(niceCeil(1598701), 2000000);
+  assert.equal(niceCeil(1), 1);
+  assert.equal(niceCeil(0), 1);
+  assert.equal(niceCeil(-5), 1);
+});
+
+test('splits a rate into a number, its unit and the unit index', () => {
+  assert.deepEqual(rateValue(512), { number: '512', unit: 'B/s', unitIndex: 0 });
+  assert.deepEqual(rateValue(1598701), { number: '1.6', unit: 'MB/s', unitIndex: 2 });
+  assert.equal(rateValue(null), null);
 });

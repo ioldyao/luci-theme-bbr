@@ -26,6 +26,26 @@ define Package/luci-theme-bbr/postrm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] || {
 	uci -q delete luci.themes.BBR
+
+	# luci.main.mediaurlbase is a global LuCI setting, not part of this theme:
+	# leaving it on /luci-static/bbr after the removal makes every LuCI page
+	# load a stylesheet that no longer exists. Only undo our own value - a
+	# theme the user picked afterwards belongs to the user.
+	if [ "$$(uci -q get luci.main.mediaurlbase)" = "/luci-static/bbr" ]; then
+		for media in $$(uci -q show luci.themes | cut -d= -f2 | tr -d "'"); do
+			if [ "$$media" != "/luci-static/bbr" ] && [ -d "/www$$media" ]; then
+				uci -q set luci.main.mediaurlbase="$$media"
+				break
+			fi
+		done
+
+		# Nothing usable is left: fall back to LuCI's own default rather than
+		# pointing at a directory this package no longer provides.
+		if [ "$$(uci -q get luci.main.mediaurlbase)" = "/luci-static/bbr" ]; then
+			uci -q delete luci.main.mediaurlbase
+		fi
+	fi
+
 	uci commit luci
 }
 endef

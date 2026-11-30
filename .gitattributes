@@ -1,0 +1,5 @@
+# This tree ships shell scripts and ucode that run on the router: a CRLF copy
+# of /etc/uci-defaults/30_luci-theme-bbr fails with "syntax error: unexpected
+# end of file", and a CRLF postrm breaks package removal. Keep every text file
+# LF in the repository and in the working tree, on every platform.
+* text=auto eol=lf

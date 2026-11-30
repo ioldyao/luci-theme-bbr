@@ -36,11 +36,15 @@
 			})();
 		</script>
 		{#
-			The vendored LuCI widget styles load first; the theme stylesheet
-			loads after them and therefore wins on equal specificity.
+			The vendored LuCI widget styles load first; the theme stylesheets
+			load after them and therefore win on equal specificity. The version
+			suffix (filled in from PKG_VERSION at package build, and by the
+			deploy script on a hand-installed router) keeps a browser from
+			serving a cached stylesheet after a theme upgrade.
 		#}
-		<link rel="stylesheet" href="{{ media }}/base.css">
-		<link rel="stylesheet" href="{{ media }}/cascade.css">
+		<link rel="stylesheet" href="{{ media }}/base.css?v={# PKG_VERSION #}">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v={# PKG_VERSION #}">
+		<link rel="stylesheet" href="{{ media }}/dashboard.css?v={# PKG_VERSION #}">
 		<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
 		{% if (dispatched?.css): %}
 			<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">

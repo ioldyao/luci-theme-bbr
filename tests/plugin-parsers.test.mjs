@@ -280,8 +280,9 @@ test('the plugin reports every section of the dashboard payload', t => {
   /* Run the plugin itself, not just the parsers: this catches a runtime
    * error in the code that assembles the reply. */
   const code = `
+    push(REQUIRE_SEARCH_PATH, "${parserDir}/*");
     push(REQUIRE_SEARCH_PATH, "${parserDir}/*.uc");
-    let plugin = require("luci_bbr");
+    let plugin = require("luci.bbr");
     let reply = plugin["luci.bbr"].stat.call();
     print(sprintf("%J", {
       keys: keys(reply),
@@ -314,7 +315,7 @@ test('the plugin reports every section of the dashboard payload', t => {
 });
 
 test('the plugin only reads: it never writes, renames or executes anything', () => {
-  const plugin = readFileSync(path.resolve(here, '../root/usr/share/rpcd/ucode/luci_bbr.uc'), 'utf8');
+  const plugin = readFileSync(path.resolve(here, '../root/usr/share/rpcd/ucode/luci.bbr'), 'utf8');
   const parser = readFileSync(path.resolve(here, '../root/usr/share/rpcd/ucode/luci_bbr_parse.uc'), 'utf8');
 
   for (const forbidden of [ 'writefile', 'unlink', 'rename', 'mkdir', 'rmdir', 'chmod', 'chown', 'symlink', 'popen', 'open' ]) {

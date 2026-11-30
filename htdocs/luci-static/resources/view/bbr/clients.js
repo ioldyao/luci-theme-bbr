@@ -3,6 +3,7 @@
 'require rpc';
 'require bbr-lifecycle as lifecycle';
 'require bbr-panels as panels';
+'require bbr-theme as theme';
 
 /*
  * BBR theme clients page.
@@ -211,6 +212,13 @@ const api = {
 	handleReset: null,
 
 	load: function() {
+		/* Same theme guard as the dashboard: this is a plain LuCI view and
+		 * only the bbr theme styles it. */
+		const aside = theme.stepAsideFrom(typeof L !== 'undefined' ? L : null);
+
+		if (aside)
+			return aside;
+
 		return Promise.all([ loadStat(), loadNetwork() ]).then(([ stat, network ]) => ({
 			statResult: stat,
 			network: network,

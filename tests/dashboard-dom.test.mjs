@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 /*
- * Headless render test for the bbr dashboard panels.
+ * Headless render test for the bbr dashboard.
  *
  * The dashboard module builds its DOM through LuCI's global E() helper and
- * through document.createElementNS() for the topology diagram, so the test
- * runs it against a small element double and asserts the rendered structure.
+ * through document.createElementNS() for the icons and the chart, so the
+ * test runs it against a small element double and asserts the structure.
  */
 
 const dashboardSrc = readFileSync(new URL('../htdocs/luci-static/resources/view/bbr/dashboard.js', import.meta.url), 'utf8');
 const panelsSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-panels.js', import.meta.url), 'utf8');
-
-/* --- DOM double --------------------------------------------------------- */
+const themeSrc = readFileSync(new URL('../htdocs/luci-static/resources/bbr-theme.js', import.meta.url), 'utf8');
+const themeApi = new Function(themeSrc)();
 
 import { createDom, walk, byClass, byTag, allText } from './helpers/dom.mjs';
 
@@ -91,13 +91,13 @@ function render(data = sampleData(), options = {}) {
   const dom = createDom();
   const stat = data.statResult.value;
 
-  /* A stub for the plugin: the second poll returns the same counters, so the
-   * rates are zero and every label is rendered. */
-  const rpc = { declare: () => async () => stat };
+  /* The poll stub: the same counters by default (rates settle at zero), or a
+   * second sample when a test needs a live rate. */
+  const rpc = { declare: () => async () => (options.next || stat) };
 
   const dashboard = new Function(
-    'view', 'E', 'document', 'L', 'ui', 'lifecycle', 'panels', 'rpc', dashboardSrc
-  )(undefined, dom.E, dom.document, dom.L, dom.ui, dom.lifecycle, new Function(panelsSrc)(), rpc);
+    'view', 'E', 'document', 'L', 'ui', 'lifecycle', 'panels', 'rpc', 'theme', dashboardSrc
+  )(undefined, dom.E, dom.document, dom.L, dom.ui, dom.lifecycle, new Function(panelsSrc)(), rpc, themeApi);
 
   const instance = Object.create(dashboard);
 
@@ -106,7 +106,6 @@ function render(data = sampleData(), options = {}) {
   if (!options.poll)
     return { root: instance.__root, instance, dashboard };
 
-  /* A second sample turns the counters into rates. */
   instance.__state.previous = stat;
   instance.__state.at = Date.now() - 2000;
 
@@ -115,16 +114,24 @@ function render(data = sampleData(), options = {}) {
 
 /* --- Tests -------------------------------------------------------------- */
 
-test('renders one page header with the title, the update time and the actions', () => {
+test('renders the verdict, the device line and the actions', () => {
   const { root } = render();
+  const header = byClass(root, 'bbr-head')[0];
 
-  const header = byClass(root, 'bbr-dashboard-head');
-  assert.equal(header.length, 1);
-  assert.equal(allText(byClass(header[0], 'bbr-dashboard-title')[0]), 'Dashboard');
-  assert.match(allText(byClass(header[0], 'bbr-dashboard-updated')[0]), /^Updated at \d{2}:\d{2}$/);
-  assert.equal(byClass(header[0], 'bbr-dashboard-refresh').length, 1);
+  assert.ok(header, 'the page has a header');
+  assert.equal(allText(byClass(header, 'bbr-verdict-title')[0]), 'All systems normal');
+  assert.equal(byClass(header, 'bbr-verdict-ok').length, 1);
+  assert.equal(byClass(header, 'bbr-gauge')[0].tag, 'svg');
 
-  const links = byClass(header[0], 'cbi-button')
+  const detail = allText(byClass(header, 'bbr-verdict-detail')[0]);
+  assert.match(detail, /Bananapi BPI-R4 Pro 8X/);
+  assert.match(detail, /192\.168\.1\.1\/24/);
+  assert.match(detail, /up 1d 1h 41m/);
+
+  assert.match(allText(byClass(header, 'bbr-updated')[0]), /^Updated at \d{2}:\d{2}$/);
+  assert.equal(byClass(header, 'bbr-refresh').length, 1);
+
+  const links = byClass(header, 'cbi-button')
     .filter(node => node.tag === 'a')
     .map(node => node.attrs.href);
   assert.deepEqual(links.sort(), [
@@ -133,141 +140,163 @@ test('renders one page header with the title, the update time and the actions', 
   ]);
 });
 
-test('renders the dashboard sections in their reading order', () => {
+test('the verdict names what needs attention', () => {
+  const data = sampleData();
+  data.statResult.value.system.temperature.celsius = 82;
+
+  const { root } = render(data);
+
+  assert.equal(allText(byClass(root, 'bbr-verdict-title')[0]), 'Needs attention');
+  assert.equal(byClass(root, 'bbr-verdict-warn').length, 1);
+  assert.match(allText(byClass(root, 'bbr-verdict-detail')[0]), /Temperature high/);
+});
+
+test('renders the page in the console order: header, tiles, path, chart, system, ports', () => {
   const { root } = render();
-  const grid = byClass(root, 'bbr-dashboard-grid')[0];
+  const children = root.children.filter(child => typeof child === 'object');
 
-  const order = byClass(grid, 'bbr-panel').map(section =>
-    section.attrs.class.replace(/^.*bbr-panel /, ''));
+  assert.equal(children[0].tag, 'header');
+  assert.ok(String(children[1].attrs.class).includes('bbr-tiles-host'));
 
-  assert.deepEqual(order, [
-    'bbr-panel-strip', 'bbr-panel-traffic', 'bbr-panel-health',
-    'bbr-panel-ports', 'bbr-panel-topology', 'bbr-panel-clients',
-    'bbr-panel-offload', 'bbr-panel-storage'
-  ]);
+  const path = byClass(root, 'bbr-card-path')[0];
+  const row = byClass(root, 'bbr-row')[0];
+  const ports = byClass(root, 'bbr-card-ports')[0];
 
-  /* The old metric cards and the interface table are gone. */
-  assert.equal(byClass(root, 'bbr-dashboard-metric').length, 0);
-  assert.equal(byClass(root, 'bbr-dashboard-interfaces').length, 0);
+  assert.ok(path && row && ports);
+  assert.equal(byClass(row, 'bbr-card-chart').length, 1);
+  assert.equal(byClass(row, 'bbr-card-sys').length, 1);
 });
 
-test('draws the topology with the internet, the device, the network and the client', async () => {
-  const { root } = await render(sampleData(), { poll: true });
+test('draws six telemetry tiles, each with an icon, a label and a value', () => {
+  const { root } = render();
+  const tiles = byClass(root, 'bbr-tile');
 
-  const svg = byClass(root, 'bbr-topology')[0];
-  assert.ok(svg, 'the topology is an svg');
-  assert.equal(svg.tag, 'svg');
+  assert.equal(tiles.length, 6);
 
-  const kinds = byClass(svg, 'bbr-topology-node').map(node => node.attrs.class);
-  assert.ok(kinds.some(kind => kind.includes('bbr-topology-internet')));
-  assert.ok(kinds.some(kind => kind.includes('bbr-topology-device')));
-  assert.ok(kinds.some(kind => kind.includes('bbr-topology-network')));
-  assert.ok(kinds.some(kind => kind.includes('bbr-topology-client')));
-
-  assert.ok(byClass(svg, 'bbr-topology-edge').length >= 2);
-  assert.match(allText(svg), /Bananapi BPI-R4 Pro 8X/);
-  assert.doesNotMatch(allText(svg), /loopback|127\.0\.0\.1/);
-
-  /* Every node carries an icon and the edge rates sit on their own chip. */
-  assert.equal(byClass(svg, 'bbr-topology-icon').length, byClass(svg, 'bbr-topology-node').length);
-  assert.ok(byClass(svg, 'bbr-topology-chip').length >= 1);
-  assert.ok(byClass(svg, 'bbr-topology-arrow-head').length >= 1);
-
-  const rateRows = byClass(svg, 'bbr-topology-rate');
-  assert.ok(rateRows.length >= 2, 'each rate direction is rendered in a separate fixed row');
-  assert.ok(rateRows.every(row => row.attrs['data-direction'] === 'down' || row.attrs['data-direction'] === 'up'));
-});
-
-test('the edge rates sit in fixed slots: a longer value never moves them', () => {
-  const dom = createDom();
-  const panels = new Function(panelsSrc)();
-  const dashboard = new Function(
-    'view', 'E', 'document', 'L', 'ui', 'lifecycle', 'panels', 'rpc', dashboardSrc
-  )(undefined, dom.E, dom.document, dom.L, dom.ui, dom.lifecycle, panels, { declare: () => async () => null });
-
-  const interfaces = [
-    { interface: 'lan', up: true, device: 'br-lan', proto: 'static',
-      'ipv4-address': [ { address: '192.168.1.1', mask: 24 } ], route: [] },
-    { interface: 'wan', up: true, device: 'wan', proto: 'dhcp',
-      'ipv4-address': [ { address: '192.168.10.107', mask: 24 } ],
-      route: [ { target: '0.0.0.0', mask: 0 } ] }
-  ];
-
-  function draw(rate) {
-    const svg = dashboard.buildTopology(panels.buildTopology({
-      interfaces,
-      clients: [],
-      identity: null,
-      uptime: null,
-      networks: [ { name: 'wan', rxRate: rate, txRate: rate }, { name: 'br-lan', rxRate: rate, txRate: rate } ]
-    }));
-
-    return {
-      chips: byClass(svg, 'bbr-topology-chip')
-        .map(chip => [ chip.attrs.x, chip.attrs.y, chip.attrs.width, chip.attrs.height ]),
-      arrows: byClass(svg, 'bbr-topology-rate-arrow')
-        .map(arrow => [ arrow.attrs.x, arrow.attrs.y, arrow.attrs['data-direction'], allText(arrow) ]),
-      values: byClass(svg, 'bbr-topology-rate')
-        .map(value => [ value.attrs.x, value.attrs.y, value.attrs['data-direction'] ])
-    };
+  for (const tile of tiles) {
+    assert.equal(byClass(tile, 'bbr-ico').length, 1);
+    assert.equal(byClass(tile, 'bbr-tile-label').length, 1);
+    assert.equal(byClass(tile, 'bbr-tile-value').length, 1);
   }
 
-  const short = draw(1);
-  const long = draw(999900000);
+  /* Each tile carries its mini-graph. */
+  assert.equal(byClass(root, 'bbr-tile-spark').length, 1);
+  assert.equal(byClass(root, 'bbr-tile-meter').length >= 4, true);
+  assert.equal(byClass(root, 'bbr-tile-offload').length, 1);
 
-  assert.ok(short.values.length >= 4, 'both directions of both edges carry a value');
-  assert.deepEqual(short.chips, long.chips);
-  assert.deepEqual(short.arrows, long.arrows);
-  assert.deepEqual(short.values, long.values);
+  const wan = byClass(root, 'bbr-tile-wan')[0];
+  assert.match(allText(wan), /WAN link/);
+  assert.match(allText(wan), /1 Gbit\/s/);
 });
 
-test('the dashboard client panel shows online and known counts with a link to details', async () => {
+test('the clients tile links to the roster and counts online hosts', async () => {
   const { root } = await render(sampleData(), { poll: true });
-  const panel = byClass(root, 'bbr-panel-clients')[0];
-  const summary = byClass(panel, 'bbr-clients-summary')[0];
+  const tile = byClass(root, 'bbr-tile-clients')[0];
 
-  assert.ok(summary, 'the panel shows the client counts');
-  assert.equal(summary.tag, 'a');
-  assert.equal(summary.attrs.href, '/cgi-bin/luci/admin/bbr/clients');
-  assert.match(allText(summary), /1\s*\/\s*2/);
-  assert.match(allText(summary), /online \/ known/);
-  assert.match(allText(byClass(summary, 'bbr-clients-action')[0]), /View clients/);
-
-  assert.equal(byClass(panel, 'bbr-client-table').length, 0, 'details live on the clients page');
+  assert.ok(tile);
+  assert.equal(tile.tag, 'a');
+  assert.equal(tile.attrs.href, '/cgi-bin/luci/admin/bbr/clients');
+  assert.match(allText(tile), /1\s*\/\s*2/);
+  assert.match(allText(tile), /online/);
 });
 
-test('the client count shares the narrow column with the offload card', async () => {
+test('draws the network path as a chain of stops with rates on the links', async () => {
   const { root } = await render(sampleData(), { poll: true });
-  const grid = byClass(root, 'bbr-dashboard-grid')[0];
+  const path = byClass(root, 'bbr-path')[0];
 
-  const side = byClass(grid, 'bbr-dashboard-side')[0];
-  assert.ok(side, 'the grid has a side column');
-  assert.equal(byClass(side, 'bbr-panel-clients').length, 1);
-  assert.equal(byClass(side, 'bbr-panel-offload').length, 1);
+  assert.ok(path, 'the path strip is rendered');
 
-  /* The strip, the port matrix and the storage row span the full width; the
-   * chart and the health card open the first row. */
-  for (const name of [ 'bbr-panel-strip', 'bbr-panel-ports', 'bbr-panel-storage' ])
-    assert.equal(byClass(grid, name)[0].parent, grid, name);
+  const nodes = byClass(path, 'bbr-path-node');
+  assert.equal(nodes.length, 4);
 
-  assert.equal(byClass(grid, 'bbr-panel-traffic')[0].parent, grid);
-  assert.equal(byClass(grid, 'bbr-panel-health')[0].parent, grid);
+  for (const kind of [ 'internet', 'device', 'network', 'clients' ])
+    assert.equal(byClass(path, `bbr-path-node-${kind}`).length, 1, kind);
+
+  for (const node of nodes)
+    assert.equal(byClass(node, 'bbr-path-icon').length, 1);
+
+  assert.equal(byClass(path, 'bbr-path-link').length, 3);
+  assert.ok(byClass(path, 'bbr-path-rate-down').length >= 1);
+  assert.ok(byClass(path, 'bbr-path-rate-up').length >= 1);
+
+  assert.match(allText(path), /Bananapi BPI-R4 Pro 8X/);
+  assert.doesNotMatch(allText(path), /loopback|127\.0\.0\.1/);
 });
 
-test('draws one cell per port in the front panel strip', () => {
+test('packets move on a link that carries traffic', async () => {
+  const data = sampleData();
+  const next = structuredClone(data.statResult.value);
+
+  next.networks[0].rx += 4000000;
+  next.networks[1].rx += 2000000;
+
+  const { root } = await render(data, { poll: true, next });
+
+  assert.ok(byClass(root, 'bbr-packet-down').length >= 1, 'a busy link has moving packets');
+  assert.ok(byClass(root, 'bbr-packet-up').length >= 1);
+});
+
+test('keeps network path nodes and packet elements mounted across a poll', async () => {
+  const data = sampleData();
+  const next = structuredClone(data.statResult.value);
+
+  next.networks[0].rx += 4000000;
+  next.networks[1].rx += 2000000;
+
+  const { root, instance } = await render(data, { poll: true, next });
+
+  const path = byClass(root, 'bbr-path')[0];
+  const nodes = byClass(path, 'bbr-path-node');
+  const packets = byClass(path, 'bbr-packet');
+
+  assert.ok(packets.length >= 2);
+  assert.equal(packets[0].hidden, false, 'a busy link shows its packet');
+
+  await instance.pollStat();
+
+  const secondPath = byClass(root, 'bbr-path')[0];
+
+  assert.equal(secondPath, path, 'the path root is not replaced');
+  assert.deepEqual(byClass(secondPath, 'bbr-path-node'), nodes, 'node elements are reused');
+  assert.deepEqual(byClass(secondPath, 'bbr-packet'), packets, 'packet elements are reused');
+});
+
+test('the path shows one client-roster stop regardless of host count', async () => {
+  const data = sampleData();
+
+  data.statResult.value.clients = Array.from({ length: 100 }, (_, index) => ({
+    mac: `aa:bb:cc:dd:${String(Math.floor(index / 100)).padStart(2, '0')}:${String(index % 100).padStart(2, '0')}`,
+    ip: `192.168.1.${50 + index}`,
+    name: `host${index}`,
+    rx: 100 * (index + 1),
+    tx: 10 * (index + 1),
+    reachable: index % 2 === 0,
+    lease: null
+  }));
+
+  const { root } = await render(data, { poll: true });
+  const roster = byClass(root, 'bbr-path-node-clients')[0];
+
+  assert.ok(roster, 'the LAN ends in one client entry');
+  assert.equal(roster.tag, 'a');
+  assert.equal(roster.attrs.href, '/cgi-bin/luci/admin/bbr/clients');
+  assert.match(allText(roster), /View all clients/);
+  assert.match(allText(roster), /50 \/ 100 online/);
+});
+
+test('draws one cell per port in the port bay', () => {
   const { root } = render();
-  const panel = byClass(root, 'bbr-panel-ports')[0];
+  const card = byClass(root, 'bbr-card-ports')[0];
 
-  assert.equal(byClass(panel, 'bbr-ports').length, 1);
+  assert.equal(byClass(card, 'bbr-ports').length, 1);
 
-  const cells = byClass(panel, 'bbr-port');
+  const cells = byClass(card, 'bbr-port');
   assert.equal(cells.length, 2);
   assert.deepEqual(cells.map(cell => allText(byClass(cell, 'bbr-port-name')[0])), [ 'lan1', 'wan' ]);
 
   assert.match(allText(cells[0]), /2\.5 Gbit\/s/);
   assert.match(allText(cells[1]), /1 Gbit\/s/);
 
-  /* The cumulative kernel drop counters are diagnostics, not page content. */
   assert.doesNotMatch(allText(root), /Dropped|丢包/);
 });
 
@@ -300,7 +329,7 @@ test('marks a port without a carrier as not connected', () => {
   assert.equal(byClass(cells[2], 'bbr-port-bar').length, 0);
 });
 
-test('keeps the whole port strip in one panel', () => {
+test('keeps the whole port bay in one card', () => {
   const data = sampleData();
   data.statResult.value.ports = Array.from({ length: 7 }, (_, index) => ({
     name: index === 6 ? 'wan' : `lan${index + 1}`,
@@ -310,63 +339,59 @@ test('keeps the whole port strip in one panel', () => {
   }));
 
   const { root } = render(data);
-  const panel = byClass(root, 'bbr-panel-ports')[0];
+  const card = byClass(root, 'bbr-card-ports')[0];
 
-  assert.equal(byClass(panel, 'bbr-ports').length, 1);
-  assert.equal(byClass(panel, 'bbr-port').length, 7);
+  assert.equal(byClass(card, 'bbr-ports').length, 1);
+  assert.equal(byClass(card, 'bbr-port').length, 7);
 });
 
 test('shows the hardware, software and non-offloaded conntrack counts', () => {
   const { root } = render();
-  const panel = byClass(root, 'bbr-panel-offload')[0];
+  const system = byClass(root, 'bbr-card-sys')[0];
+  const offload = byClass(system, 'bbr-offload-bar')[0];
 
-  assert.ok(panel);
-  assert.equal(panel.hidden, false);
+  assert.ok(offload, 'the system column carries the offload row');
+  assert.match(allText(system), /Hardware offload 24/);
+  assert.match(allText(system), /Software offload 36/);
+  assert.match(allText(system), /Not offloaded 40/);
 
-  const offload = byClass(panel, 'bbr-offload')[0];
-  assert.ok(offload);
-  assert.equal(allText(byClass(offload, 'bbr-offload-value')[0]), '24%');
-  assert.match(allText(byClass(offload, 'bbr-offload-bound')[0]), /Hardware offload 24/);
-  assert.match(allText(byClass(offload, 'bbr-offload-unbound')[0]), /Software offload 36/);
-  assert.match(allText(byClass(offload, 'bbr-offload-plain')[0]), /Not offloaded 40/);
-  assert.match(byClass(offload, 'bbr-offload-caption')[0].attrs.title, /connections the kernel offloads to the hardware/);
+  assert.equal(offload.children.length, 3);
+  assert.equal(offload.children[0].attrs.style, 'width:24.0%');
+  assert.equal(offload.children[1].attrs.style, 'width:36.0%');
+  assert.equal(offload.children[2].attrs.style, 'width:40.0%');
 
-  /* The bar shows the composition: hardware and software fill, the rest is
-   * the not-offloaded background. */
-  const bar = byClass(offload, 'bbr-offload-bar')[0];
-  assert.equal(bar.children.length, 3);
-  assert.equal(bar.children[0].attrs.style, 'width:24.0%');
-  assert.equal(bar.children[1].attrs.style, 'width:36.0%');
-  assert.equal(bar.children[2].attrs.style, 'width:40.0%');
+  /* The sessions tile carries the same split as one thin bar. */
+  const tileBar = byClass(root, 'bbr-tile-offload')[0];
+
+  assert.ok(tileBar);
+  assert.equal(tileBar.children[0].attrs.style, 'width:24.0%');
 });
 
-test('hides the offload card when conntrack data is missing', () => {
+test('drops the offload row when conntrack data is missing', () => {
   const data = sampleData();
   data.statResult.value.offload = null;
 
   const { root } = render(data);
-  const panel = byClass(root, 'bbr-panel-offload')[0];
+  const system = byClass(root, 'bbr-card-sys')[0];
 
-  assert.ok(panel, 'the panel keeps its place in the layout');
-  assert.equal(panel.hidden, true);
+  assert.ok(system, 'the system card stays');
+  assert.equal(byClass(system, 'bbr-offload-bar').length, 0);
+  assert.equal(byClass(root, 'bbr-tile-offload').length, 0);
 });
 
-test('shows the cpu and the memory in the health panel', () => {
-  const { root } = render();
-  const panel = byClass(root, 'bbr-panel-health')[0];
+test('shows the cpu, the memory and the storage as system rows', async () => {
+  const { root } = await render(sampleData(), { poll: true });
+  const system = byClass(root, 'bbr-card-sys')[0];
+  const text = allText(system);
 
-  assert.match(allText(panel), /CPU/);
-  assert.match(allText(panel), /Memory/);
-  assert.ok(byClass(panel, 'bbr-bar').length >= 1, 'memory has a bar');
-});
+  assert.match(text, /CPU/);
+  assert.match(text, /Memory/);
+  assert.match(text, /Load 0\.04 0\.03 0\.00/);
+  assert.match(text, /300\.0 KiB \/ 1000\.0 KiB/);
+  assert.ok(byClass(system, 'bbr-bar').length >= 2, 'the rows have bars');
 
-test('shows the storage meters and the firmware identity', () => {
-  const { root } = render();
-  const panel = byClass(root, 'bbr-panel-storage')[0];
-
-  assert.equal(byClass(panel, 'bbr-system-meter').length, 1);
-  assert.match(allText(panel), /6\.18\.64/);
-  assert.ok(byClass(panel, 'bbr-bar').length >= 1, 'storage has a bar');
+  /* The identity belongs to the header, not to the storage rows. */
+  assert.match(allText(byClass(root, 'bbr-head')[0]), /OpenWrt SNAPSHOT r38494/);
 });
 
 test('explains a missing source instead of showing zeroes', () => {
@@ -374,4 +399,5 @@ test('explains a missing source instead of showing zeroes', () => {
 
   assert.match(allText(root), /Unavailable \(no permission or RPC error\)/);
   assert.equal(byClass(root, 'bbr-port').length, 0);
+  assert.match(allText(byClass(root, 'bbr-verdict-title')[0]), /Unavailable/);
 });

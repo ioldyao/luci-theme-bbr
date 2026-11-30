@@ -24,7 +24,8 @@ test('matches a direct route after stripping the CGI scriptname', () => {
 test('a child route highlights its longest matching parent item', () => {
 	const model = resolve('/cgi-bin/luci/admin/status/logs/syslog/details');
 	assert.equal(model.activeDomainId, 'monitor');
-	assert.equal(model.activeItemPath, 'admin/status/logs/syslog');
+	/* The app is one entry; its tabs live inside the page. */
+	assert.equal(model.activeItemPath, 'admin/status/logs');
 });
 
 test('matches an alias item through its target route url', () => {
@@ -62,7 +63,8 @@ test('unmatched routes fall back to Extensions with only its breadcrumb', () => 
 
 test('composes the breadcrumb from domain, group, and item titles', () => {
 	const model = resolve('/cgi-bin/luci/admin/network/firewall/zones');
-	assert.deepEqual(model.breadcrumbs, [ 'Security', 'Firewall', 'General Settings' ]);
+	/* The group and the item share the name "Firewall"; it is not repeated. */
+	assert.deepEqual(model.breadcrumbs, [ 'Security', 'Firewall' ]);
 });
 
 test('collapses a group title that repeats the domain title', () => {
@@ -174,8 +176,9 @@ test('uses the translatable IA group title for context headings', () => {
 	const system = resolve('/cgi-bin/luci/admin/system/system');
 	const headings = system.contextGroups.map(group => group.group);
 	assert.ok(headings.includes('System'));
-	assert.ok(headings.includes('Administration'));
 	assert.ok(!headings.includes('system'));
+	/* The Administration page is one entry, not a group of its own. */
+	assert.ok(system.contextGroups.some(group => group.items.some(item => item.path === 'admin/system/admin')));
 });
 
 test('exports renderShellModel and startShell without requiring a DOM', () => {

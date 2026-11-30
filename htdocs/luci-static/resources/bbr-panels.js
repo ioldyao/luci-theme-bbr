@@ -65,6 +65,13 @@ function formatBytes(value) {
 }
 
 function formatRate(bytesPerSecond) {
+	const parts = rateValue(bytesPerSecond);
+
+	return parts ? `${parts.number} ${parts.unit}` : null;
+}
+
+/* The scale of a rate and its unit, e.g. 1598701 -> { number: '1.6', unit: 'MB/s', unitIndex: 2 }. */
+function rateValue(bytesPerSecond) {
 	if (!finite(bytesPerSecond))
 		return null;
 
@@ -76,7 +83,33 @@ function formatRate(bytesPerSecond) {
 		unit++;
 	}
 
-	return `${scaled.toFixed(unit === 0 ? 0 : 1)} ${RATE_UNITS[unit]}`;
+	return {
+		number: scaled.toFixed(unit === 0 ? 0 : 1),
+		unit: RATE_UNITS[unit],
+		unitIndex: unit
+	};
+}
+
+/*
+ * A round axis maximum at or above the given value: 1, 1.5, 2, 2.5, 3, 4, 5,
+ * 6, 8 or 10 times a power of ten. A peak of 374 Mbyte/s gets a 400 axis, not
+ * 500, and the axis only steps when the peak crosses a step, so the curve does
+ * not bounce on every sample.
+ */
+function niceCeil(value) {
+	if (!finite(value) || value <= 0)
+		return 1;
+
+	const exp = Math.pow(10, Math.floor(Math.log10(value)));
+	const fraction = value / exp;
+	const steps = [ 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 ];
+
+	for (const step of steps) {
+		if (fraction <= step * (1 + 1e-9))
+			return step * exp;
+	}
+
+	return 10 * exp;
 }
 
 /* "1 Gbit/s" style link speed, or null when the driver does not report it. */
@@ -351,7 +384,7 @@ function rateParts(down, up) {
 		const text = formatRate(rate);
 
 		if (text != null)
-			parts.push({ direction, arrow, text });
+			parts.push({ direction, arrow, text, rate: finite(rate) ? rate : null });
 	}
 
 	return parts;
@@ -377,8 +410,10 @@ function isLocalInterface(netif) {
 }
 
 /*
- * The topology: the Internet, this device, one node per local network and the
- * clients of each network, all on one horizontal path. Coordinates are in a
+ * The topology: the Internet, this device, one node per local network and, at
+ * the end of every network, one node that opens the client roster. The
+ * individual hosts are deliberately not drawn: a network can hold a hundred
+ * devices, and a path diagram is not a device list. Coordinates are in a
  * virtual canvas; the view scales it with the viewBox.
  *
  * The rates of the device-to-network edge are the bridge counters, read in
@@ -459,6 +494,7 @@ function buildTopology(model) {
 		const nodeId = `net-${netif.interface}`;
 		const network = networks.find(entry => entry.name === netif.device);
 		const members = clients.filter(client => client.network === netif.interface);
+		const online = members.filter(client => client.online === true || client.reachable === true).length;
 
 		nodes.push({
 			id: nodeId,
@@ -476,32 +512,46 @@ function buildTopology(model) {
 			rates: rateParts(network && network.txRate, network && network.rxRate)
 		});
 
-		let clientY = y;
+		/* The hosts themselves stay on the clients page; the path shows the
+		 * roster as a single node that counts them and links to the list. */
+		const rosterId = `clients-${netif.interface}`;
 
-		for (const client of members) {
-			const clientId = `client-${client.ip}`;
+		nodes.push({
+			id: rosterId,
+			kind: 'clients',
+			x: colX[3], y, width: colWidth[3], height: nodeHeight,
+			title: _('View all clients'),
+			subtitle: members.length
+				? `${online} / ${members.length} ${_('online')}`
+				: _('No clients yet'),
+			lines: [],
+			rates: [],
+			href: 'admin/bbr/clients'
+		});
 
-			nodes.push({
-				id: clientId,
-				kind: 'client',
-				x: colX[3], y: clientY, width: colWidth[3], height: nodeHeight,
-				title: client.name || client.ip,
-				subtitle: client.name ? client.ip : null,
-				lines: [],
-				rates: rateParts(client.rxRate, client.txRate)
-			});
+		edges.push({ from: nodeId, to: rosterId, rates: [] });
 
-			edges.push({ from: nodeId, to: clientId, rates: [] });
-			clientY += nodeHeight + gapY;
-		}
-
-		contentBottom = Math.max(contentBottom, y + nodeHeight, clientY - gapY);
+		contentBottom = Math.max(contentBottom, y + nodeHeight);
 		y = contentBottom + gapY * 2;
+	}
+
+	/*
+	 * The Internet and the device feed every network below them, so they sit
+	 * vertically centred on the whole column: a tall client list then fans
+	 * out symmetrically instead of leaving the left half of the diagram
+	 * empty.
+	 */
+	const height = Math.max(contentBottom + margin, margin + nodeHeight + margin);
+	const centerY = Math.max(margin, Math.round((margin + contentBottom) / 2 - nodeHeight / 2));
+
+	for (const node of nodes) {
+		if (node.kind === 'internet' || node.kind === 'device')
+			node.y = centerY;
 	}
 
 	return {
 		width,
-		height: Math.max(contentBottom + margin, margin + nodeHeight + margin),
+		height,
 		nodes,
 		edges
 	};
@@ -632,6 +682,8 @@ const api = {
 	cpuPercent,
 	formatBytes,
 	formatRate,
+	rateValue,
+	niceCeil,
 	formatLinkSpeed,
 	formatClock,
 	usageLevel,
