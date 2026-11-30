@@ -6,23 +6,46 @@
 
 include $(TOPDIR)/rules.mk
 
-PKG_NAME:=luci-theme-bbr
-# luci.mk keys the Build/Prepare hook on LUCI_NAME, which otherwise defaults to the
-# checkout's directory name; a renamed checkout would silently skip the hook below.
+# Pin the canonical LuCI package name; luci.mk otherwise derives it from the
+# checkout's directory name.
 LUCI_NAME:=luci-theme-bbr
 
 LUCI_TITLE:=BBR Theme
 LUCI_DEPENDS:=+luci-base
-LUCI_PKGARCH:=all
+LUCI_URL:=https://github.com/ioldyao/luci-theme-bbr
+LUCI_MAINTAINER:=ioldyao
 
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=LICENSE
 
-define Build/Prepare/luci-theme-bbr
-	$(CP) $(CURDIR)/LICENSE $(PKG_BUILD_DIR)/
+define Package/$(LUCI_NAME)/postinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || {
+	rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-modulecache/
+
+	wait_for_bbr() {
+		i=0
+		while [ $$i -lt 5 ]; do
+			/bin/ubus list luci.bbr >/dev/null 2>&1 && return 0
+			sleep 1
+			i=$$((i + 1))
+		done
+		return 1
+	}
+
+	/etc/init.d/rpcd reload 2>/dev/null
+
+	if ! wait_for_bbr; then
+		/etc/init.d/rpcd restart 2>/dev/null
+		wait_for_bbr
+	fi
+
+	exit 0
+}
 endef
 
-define Package/luci-theme-bbr/postrm
+define Package/$(LUCI_NAME)/postrm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] || {
 	uci -q delete luci.themes.BBR
@@ -50,6 +73,6 @@ define Package/luci-theme-bbr/postrm
 }
 endef
 
-include ../../luci.mk
+include $(TOPDIR)/feeds/luci/luci.mk
 
 # call BuildPackage - OpenWrt buildroot signature

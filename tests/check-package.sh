@@ -43,6 +43,8 @@ for f in "$mk" "$menu" "$acl" "$uci" \
 	 "$pkg_dir/ucode/template/themes/bbr/header.ut" \
 	 "$pkg_dir/ucode/template/themes/bbr/footer.ut" \
 	 "$pkg_dir/ucode/template/themes/bbr/sysauth.ut" \
+	 "$pkg_dir/po/templates/bbr.pot" \
+	 "$pkg_dir/po/zh_Hans/bbr.po" \
 	 "$pkg_dir/root/usr/share/rpcd/ucode/luci.bbr" \
 	 "$pkg_dir/root/usr/share/rpcd/ucode/luci_bbr_parse.uc" \
 	 "$pkg_dir/htdocs/luci-static/resources/bbr-panels.js" \
@@ -65,14 +67,22 @@ for f in "$mk" "$menu" "$acl" "$uci" \
 done
 
 printf '\n-- Makefile --\n'
-check 'package name is luci-theme-bbr' "$mk" '^PKG_NAME:=luci-theme-bbr$'
+check 'package name is pinned through LUCI_NAME' "$mk" '^LUCI_NAME:=luci-theme-bbr$'
+check_not 'package name is not duplicated through PKG_NAME' "$mk" '^PKG_NAME:='
 check 'depends only on luci-base' "$mk" '^LUCI_DEPENDS:=+luci-base$'
-check 'architecture independent' "$mk" '^LUCI_PKGARCH:=all$'
+check_not 'architecture uses the luci.mk default' "$mk" '^LUCI_PKGARCH:=all$'
 check 'license is Apache-2.0' "$mk" '^PKG_LICENSE:=Apache-2.0$'
 check 'has a title' "$mk" '^LUCI_TITLE:=BBR Theme$'
-check 'includes luci.mk' "$mk" '^include \.\./\.\./luci\.mk$'
+check 'uses the upstream project URL' "$mk" '^LUCI_URL:=https://github\.com/ioldyao/luci-theme-bbr$'
+check 'uses the upstream maintainer' "$mk" '^LUCI_MAINTAINER:=ioldyao$'
+check 'includes luci.mk through TOPDIR' "$mk" '^include \$(TOPDIR)/feeds/luci/luci\.mk$'
 check 'keeps the buildroot signature line' "$mk" '^# call BuildPackage - OpenWrt buildroot signature$'
 check 'includes the OpenWrt rules.mk' "$mk" '^include \$(TOPDIR)/rules\.mk$'
+check 'postinst uses LUCI_NAME in the package define' "$mk" '^define Package/\$(LUCI_NAME)/postinst$'
+check 'postinst reloads rpcd' "$mk" '/etc/init\.d/rpcd reload'
+check 'postinst verifies the luci.bbr ubus object' "$mk" '/bin/ubus list luci\.bbr'
+check 'postinst restarts rpcd when verification fails' "$mk" '/etc/init\.d/rpcd restart'
+check 'postrm uses LUCI_NAME in the package define' "$mk" '^define Package/\$(LUCI_NAME)/postrm$'
 check 'postrm drops the bbr theme entry' "$mk" 'uci -q delete luci\.themes\.BBR'
 check 'postrm resets a mediaurlbase that points at the theme' "$mk" 'uci -q set luci\.main\.mediaurlbase'
 check 'postrm only resets a mediaurlbase that is ours' "$mk" 'uci -q get luci\.main\.mediaurlbase)" = "/luci-static/bbr"'
@@ -266,6 +276,167 @@ if [ $? -eq 0 ]; then
 	pass 'acl json parses and is read-only'
 else
 	fail 'acl json parsing/assertions'
+fi
+
+printf '\n-- translations --\n'
+python3 -I - "$pkg_dir" <<'PY'
+import json
+import os
+import re
+import sys
+
+root = sys.argv[1]
+
+call_re = re.compile(r"(?:^|[^\w.$])(?:_|translate)\s*\(\s*([\"\x27])((?:\\.|(?!\1).)*?)\1", re.S)
+placeholder_re = re.compile(r"%(?:\d+\$)?[sd]")
+
+def decode_js_string(raw):
+    out = []
+    i = 0
+    escapes = {
+        "n": "\n",
+        "r": "\r",
+        "t": "\t",
+        "\\": "\\",
+        "\"": "\"",
+        "\x27": "\x27",
+    }
+
+    while i < len(raw):
+        if raw[i] != "\\" or i + 1 >= len(raw):
+            out.append(raw[i])
+            i += 1
+            continue
+
+        esc = raw[i + 1]
+        if esc == "x" and i + 3 < len(raw):
+            try:
+                out.append(chr(int(raw[i + 2:i + 4], 16)))
+                i += 4
+                continue
+            except ValueError:
+                pass
+        if esc == "u" and i + 5 < len(raw):
+            try:
+                out.append(chr(int(raw[i + 2:i + 6], 16)))
+                i += 6
+                continue
+            except ValueError:
+                pass
+
+        out.append(escapes.get(esc, esc))
+        i += 2
+
+    return "".join(out)
+
+def collapse(value):
+    return re.sub(r"[ \t\n]+", " ", value).strip()
+
+def json_strings(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in ("title", "description") and isinstance(item, str):
+                yield item
+            else:
+                yield from json_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from json_strings(item)
+
+def source_strings(root):
+    found = set()
+
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in {".git", "po"}]
+        for name in files:
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+
+            if name.endswith((".js", ".ut", ".uc")):
+                try:
+                    text = open(path, encoding="utf-8").read()
+                except UnicodeDecodeError:
+                    continue
+                for match in call_re.finditer(text):
+                    value = collapse(decode_js_string(match.group(2)))
+                    if value:
+                        found.add(value)
+
+            if name.endswith(".json") and ("/menu.d/" in "/" + rel or "/acl.d/" in "/" + rel):
+                try:
+                    data = json.load(open(path, encoding="utf-8"))
+                except Exception:
+                    continue
+                for value in json_strings(data):
+                    value = collapse(value)
+                    if value:
+                        found.add(value)
+
+    return found
+
+def parse_catalog(path):
+    text = open(path, encoding="utf-8").read()
+    entries = {}
+
+    for block in re.split(r"\n\s*\n", text):
+        lines = block.splitlines()
+        if not lines or lines[0].startswith("#~"):
+            continue
+
+        msgid = None
+        msgstr = ""
+        field = None
+
+        for line in lines:
+            if line.startswith("msgid "):
+                msgid = json.loads(line[6:].strip())
+                field = "msgid"
+            elif line.startswith("msgstr "):
+                msgstr = json.loads(line[7:].strip())
+                field = "msgstr"
+            elif line.startswith("\"") and field == "msgid":
+                msgid += json.loads(line.strip())
+            elif line.startswith("\"") and field == "msgstr":
+                msgstr += json.loads(line.strip())
+
+        if msgid:
+            entries[msgid] = msgstr
+
+    return entries
+
+pot = parse_catalog(os.path.join(root, "po/templates/bbr.pot"))
+po = parse_catalog(os.path.join(root, "po/zh_Hans/bbr.po"))
+source = source_strings(root)
+
+errors = []
+
+for label, values in (
+    ("source strings missing from the template", sorted(source - set(pot))),
+    ("template entries missing from the translation", sorted(set(pot) - set(po))),
+    ("translation entries missing from the template", sorted(set(po) - set(pot))),
+    ("template entries not present in the source scan", sorted(set(pot) - source)),
+):
+    if values:
+        errors.append("%s: %s" % (label, ", ".join(repr(v) for v in values[:8])))
+
+for msgid, msgstr in sorted(po.items()):
+    if not msgstr:
+        errors.append("empty zh_Hans translation for %r" % msgid)
+    if re.search(r"^ | $| {2,}", msgid):
+        errors.append("msgid has leading, trailing or repeated whitespace: %r" % msgid)
+    if placeholder_re.findall(msgid) != placeholder_re.findall(msgstr):
+        errors.append("placeholder mismatch for %r" % msgid)
+
+for err in errors:
+    print("FAIL - %s" % err)
+if not errors:
+    print("ok   - translation catalogs cover %d extracted strings" % len(source))
+sys.exit(1 if errors else 0)
+PY
+if [ $? -eq 0 ]; then
+	pass 'translation catalogs cover every extracted string'
+else
+	fail 'translation catalog coverage/assertions'
 fi
 
 printf '\n-- rpcd plugin --\n'
